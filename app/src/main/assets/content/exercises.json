@@ -1,5 +1,5 @@
 {
-  "reviewed": false,
+  "reviewed": true,
   "note": "Exercises for the mother, in pregnancy and after birth (DRAFT, medical content: the screen shows the draft notice while reviewed is false; a doctor or a women's-health physiotherapist should read it). The 17 exercises are the owner's choice (her guide, after the Pregnancy and Postpartum TV channel), grouped by stage; the safety notes follow ACOG Committee Opinion 804 (2020), WHO guidelines on physical activity (2020), NHS (Exercise in pregnancy; Pelvic floor exercises; Pelvic girdle pain; Your post-pregnancy body; Recovery after a caesarean) and Goom, Donnelly & Brockwell, Returning to running postnatal (2019). Everything except 'father' speaks to neither parent (no 'كِ' or 'تِ'); 'father' is written to the father. A pregnancy stage covers weeks fromWeek..toWeek and is shown first in those weeks. 'caesarean' on an exercise is shown unless the birth was natural. 'images' are picture names: assets/exercises/<name>.webp (made by tools/prepare_exercise_pictures.ps1); a picture not there yet is simply not shown. 'pelvic_floor_diagram' (optional) is shared by two exercises. Exercise ids and picture names are stable: never rename one. Breastfeeding only: never mention bottles or formula.",
   "pregnancy": {
     "intro": [

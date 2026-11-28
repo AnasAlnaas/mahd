@@ -24,6 +24,9 @@ Libyan vaccine schedule or Libyan dialect. Plan: MVP first, add features over ti
   with light Libyan touches (قطوس، شنو، كورة، دلّاع، البازين). Libyan-dialect audio is planned for v1.1.
 - Medical content is DATA in `app/src/main/assets/content/*.json` with a `"reviewed"` flag;
   the UI shows a draft notice while `reviewed` is false. Never present medical text as reviewed.
+  Owner (2026-11-28): a doctor reviewed and approved ALL the medical content and texts, so every file is `reviewed: true`
+  EXCEPT `vaccines_ly.json` (still a draft) and `child_foods.json` (new, not yet reviewed). New medical content always
+  starts as `reviewed: false` until the owner says a doctor approved it.
 - Vaccine schedule (`vaccines_ly.json`) is a DRAFT: doses marked `"verify": true` are guesses.
   Confirmed from public sources: birth BCG + HepB + OPV; DTaP 2/4/6/18 m; rotavirus 2/4/6 m
   (not after 8 m); varicella + hepatitis A at 15 m (added 2023).
@@ -54,10 +57,17 @@ Libyan vaccine schedule or Libyan dialect. Plan: MVP first, add features over ti
   ticks live in `Prefs.hospitalBag` (not in backups). Item ids are stored: never rename one.
 - Rejected / postponed by the owner (2026-10-11): no feeding/nappy/sleep log (the owner does not want parents opening the
   app many times a day); no contraction timer; a mother & child health booklet with a doctor report kept for later.
-- "ماذا آكل؟" (owner's request, 2026-10-13; it was postponed before): a DRAFT list of general and Libyan foods and drinks for
+- "ماذا آكل؟" for the mother: POSTPONED again by the owner (2026-11-28). A DRAFT list of general and Libyan foods and drinks for
   pregnancy and breastfeeding is in `drafts/what_to_eat_draft.md`, sourced from NHS/FDA/CDC/WHO/NCCIH with an evidence column.
   The owner reviews and edits it first: do NOT add it to the app (no JSON, no screen) until they approve the list. Then make
   `what_to_eat.json` with `"reviewed": false`, stable ids, and feeding rules above (no bottles/formula, drop such source remarks).
+- أكل الطفل / what the child eats (owner's request, 2026-11-28): `child_foods.json` (DRAFT, reviewed false), written for the
+  app from WHO 2023 complementary feeding, NHS, AAP, CDC, NIAID (Solid Starts only to cross-check; never copy its text).
+  Stages 6–8 m / 9–11 m / 1–3 y, readiness, safety & choking, what to avoid (honey < 1 y, salt, sugar, tea, juice, whole
+  nuts < 5 y), allergens early, allergy emergency signs, and ~45 foods (general + Libyan: بازين، عصيدة، كسكسي، شربة،
+  مبكبكة، تمر، دلّاع) with how to serve at each age; فول carries the G6PD (favism) warning. `ChildFoodsScreen`
+  (الدليل / الأطعمة), `logic/ChildFoods`, Home row from 5 to 36 months (`Routes.CHILD_FOODS`). Uses real age (preterm:
+  ask the doctor). Breastfeeding rules apply; text speaks to neither parent (ChildFoodsTest). Food ids are stable.
 - Danger signs: pregnancy (`pregnancy.json`) and children (`child_danger_signs.json`, DRAFT from WHO IMCI + NICE fever
   rule for under 3 months). A section with `maxAgeMonths` is shown first for a younger child. No "call ambulance"
   button until a doctor confirms the number (owner's decision).
@@ -169,7 +179,7 @@ backup save/share/restore as JSON; settings/about.
 
 ## Later (v1.1+)
 Libyan-dialect audio, kick counter, appointment/medicine reminders,
-starting solids with Libyan foods / "can I eat it?" (postponed), photo diary, WhatsApp milestone
+"what to eat" for the mother (postponed), photo diary, WhatsApp milestone
 cards, mother & child health booklet with a printable doctor report (later). v2 (optional internet): family sharing,
 content updates, web version, clinic directory.
 

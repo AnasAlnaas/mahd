@@ -17,7 +17,7 @@ class PostpartumTest {
 
     @Test
     fun stagesCoverEveryDayOfTheFortyAndAfter() {
-        assertFalse("medical content stays a draft until a doctor reviews it", postpartum.reviewed)
+        assertTrue("reviewed by a doctor (owner, 2026-11-28)", postpartum.reviewed)
         assertEquals(1, postpartum.stages.first().fromDay)
         postpartum.stages.zipWithNext().forEach { (a, b) -> assertEquals("gap after day ${a.toDay}", a.toDay + 1, b.fromDay) }
         assertTrue(postpartum.lastDay > PostpartumRules.DAYS)

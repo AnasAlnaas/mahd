@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "reviewed": false,
+  "reviewed": true,
   "reviewNote": "DRAFT. Simplified Arabic adaptation of the CDC 'Learn the Signs. Act Early.' milestone checklists (2022 revision), plus a 1-month list from the AAP (see its source), plus common red flags. Must be reviewed by a Libyan paediatrician. Check CDC reuse terms before release.",
   "domains": [
     { "id": "social", "title": "اجتماعي وعاطفي", "emoji": "🤗" },

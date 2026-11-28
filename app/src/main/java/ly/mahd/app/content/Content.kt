@@ -118,6 +118,7 @@ class ContentRepository(private val opener: (String) -> InputStream) {
     val postpartum: PostpartumContent by lazy { parsePostpartum(readJson("content/postpartum.json")) }
     val hospitalBag: HospitalBag by lazy { parseHospitalBag(readJson("content/hospital_bag.json")) }
     val exercises: ExercisesContent by lazy { parseExercises(readJson("content/exercises.json")) }
+    val childFoods: ChildFoodsContent by lazy { parseChildFoods(readJson("content/child_foods.json")) }
     /** Today's word on Home: the verses and hadith, then the science facts (each file has its own review flag). */
     val advice: AdviceContent by lazy {
         val islamic = parseAdvice(readJson("content/islamic_advice.json"))
@@ -258,6 +259,34 @@ class ContentRepository(private val opener: (String) -> InputStream) {
             pictureCredit = o.optStringOrNull("pictureCredit")?.takeIf { it.isNotBlank() },
         )
     }
+
+    private fun parseChildFoods(o: JSONObject) = ChildFoodsContent(
+        reviewed = o.optBoolean("reviewed", false),
+        source = o.getString("source"),
+        showFromMonths = o.getInt("showFromMonths"),
+        showUntilMonths = o.getInt("showUntilMonths"),
+        beforeSix = o.getJSONArray("beforeSix").strings(),
+        readiness = o.getJSONArray("readiness").strings(),
+        stages = o.getJSONArray("stages").objects().map { s ->
+            FoodStage(s.getString("id"), s.getString("title"), s.getInt("fromMonths"), s.getInt("toMonths"), s.getJSONArray("points").strings())
+        },
+        safety = o.getJSONArray("safety").strings(),
+        avoid = o.getJSONArray("avoid").strings(),
+        allergens = o.getJSONArray("allergens").strings(),
+        allergySigns = o.getJSONArray("allergySigns").strings(),
+        groups = o.getJSONArray("groups").objects().map { FoodGroup(it.getString("id"), it.getString("title")) },
+        foods = o.getJSONArray("foods").objects().map { f ->
+            Food(
+                id = f.getString("id"),
+                name = f.getString("name"),
+                group = f.getString("group"),
+                fromMonths = f.getInt("fromMonths"),
+                tags = f.getJSONArray("tags").strings().toSet(),
+                serve = f.getJSONArray("serve").objects().map { ServeStep(it.getInt("fromMonths"), it.getString("text")) },
+                note = f.optStringOrNull("note"),
+            )
+        },
+    )
 
     private fun parseChildDangerSigns(o: JSONObject) = ChildDangerSigns(
         reviewed = o.optBoolean("reviewed", false),
@@ -498,6 +527,42 @@ data class AdviceItem(
     /** The text as shown: a verse between the Qur'anic brackets ﴿ ﴾, a hadith as written. */
     val displayText: String get() = if (kind == AdviceKind.QURAN) "﴿$text﴾" else text
 }
+
+/** What the child eats, from about 6 months (child_foods.json). */
+data class ChildFoodsContent(
+    val reviewed: Boolean,
+    val source: String,
+    /** Home shows its row from this age (months) until [showUntilMonths]. */
+    val showFromMonths: Int,
+    val showUntilMonths: Int,
+    val beforeSix: List<String>,
+    val readiness: List<String>,
+    val stages: List<FoodStage>,
+    val safety: List<String>,
+    val avoid: List<String>,
+    val allergens: List<String>,
+    val allergySigns: List<String>,
+    val groups: List<FoodGroup>,
+    val foods: List<Food>,
+)
+
+/** Months [fromMonths]..[toMonths] (inclusive). */
+data class FoodStage(val id: String, val title: String, val fromMonths: Int, val toMonths: Int, val points: List<String>)
+
+data class FoodGroup(val id: String, val title: String)
+
+/** One food; [serve] says how to give it from each age (a step applies until the next one). */
+data class Food(
+    val id: String,
+    val name: String,
+    val group: String,
+    val fromMonths: Int,
+    val tags: Set<String>,
+    val serve: List<ServeStep>,
+    val note: String?,
+)
+
+data class ServeStep(val fromMonths: Int, val text: String)
 
 /** [reviewed] is for the verses and hadith, [factsReviewed] for the science facts (medical content). */
 data class AdviceContent(val reviewed: Boolean, val items: List<AdviceItem>, val factsReviewed: Boolean = false)

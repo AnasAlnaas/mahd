@@ -45,6 +45,7 @@ import ly.mahd.app.data.MilestoneAnswer
 import ly.mahd.app.data.Parent
 import ly.mahd.app.data.Profile
 import ly.mahd.app.logic.ChildAge
+import ly.mahd.app.logic.ChildFoods
 import ly.mahd.app.logic.ExerciseRoutine
 import ly.mahd.app.logic.GrowthMath
 import ly.mahd.app.logic.MilestoneFocus
@@ -283,6 +284,9 @@ private fun ChildHome(app: MahdApp, profile: Profile, family: List<Profile>, nav
                 NextVaccineRow(plans, nav)
                 MilestonesRow(app.content.milestones, months, data, nav)
                 GrowthRow(app, profile, birth, data.growth, nav)
+                // What the child eats: from shortly before 6 months, so the parents can get ready.
+                val ageMonths = ChildAge.months(birth, today)
+                if (ChildFoods.showOnHome(app.content.childFoods, ageMonths)) ChildFoodsRow(ageMonths, nav)
                 // The mother's exercises after the birth, during the baby's first months.
                 if (ChildAge.days(birth, today) < EXERCISES_UNTIL_DAY) ExercisesRow(pregnancy = false, nav)
             }

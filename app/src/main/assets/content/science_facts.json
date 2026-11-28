@@ -1,5 +1,5 @@
 {
-  "reviewed": false,
+  "reviewed": true,
   "note": "Science facts for the daily card on Home, mixed with the verses and hadith of islamic_advice.json (same fields, kind = fact). Medical content: DRAFT until a doctor reviews it; the card shows the draft line while reviewed is false. Each fact names where it comes from: a health body's published guidance (WHO, NHS, AAP, ACOG, CDC) or a well-known peer-reviewed study. 'text' is the fact itself and speaks to neither parent; 'advice' is what to do, written to the mother, with 'adviceFather' for the father. Keep every fact in line with the rest of the app (solids at 6 months, no honey before 1 year, danger signs, breastfeeding only). seasons / occasions / situations work as in islamic_advice.json (see its note).",
   "items": [
     {

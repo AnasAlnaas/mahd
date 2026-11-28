@@ -64,6 +64,8 @@ object Routes {
     const val HOSPITAL_BAG = "hospital_bag"
     /** The mother's exercises, in pregnancy and after birth. */
     const val EXERCISES = "exercises"
+    /** What the selected child eats. */
+    const val CHILD_FOODS = "child_foods"
     const val SETTINGS = "settings"
     const val ABOUT = "about"
 

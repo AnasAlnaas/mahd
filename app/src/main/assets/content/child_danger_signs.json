@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "reviewed": false,
+  "reviewed": true,
   "reviewNote": "DRAFT written for the app in simple Arabic. Sources: WHO IMCI Chart Booklet (2014): general danger signs (2 months to 5 years) and signs of very severe disease in young infants (fast breathing 60/min or more, severe chest indrawing, temperature below 35.5 C, movement only when stimulated, not feeding well, jaundice in the first 24 hours or reaching the palms and soles, umbilical redness extending to the skin). The fever rule for babies under 3 months (38 C or more) follows NICE NG143. Every sign, every number and the wording must be reviewed by a Libyan paediatrician before release. Sections with maxAgeMonths are shown first for a child younger than that.",
   "sections": [
     {

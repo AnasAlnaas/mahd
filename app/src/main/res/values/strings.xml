@@ -186,6 +186,33 @@
     <string name="exercises_avoid_title">ما يُتجنَّب</string>
     <string name="exercises_stop_title">علامات توجب التوقف ومراجعة الطبيب</string>
     <string name="exercises_source">المصادر: %1$s</string>
+
+    <!-- What the child eats (child_foods.json). Written to neither parent. -->
+    <string name="foods_title">أكل الطفل</string>
+    <string name="foods_row_before">يبدأ الأكل عند ستة أشهر تقريبًا: العلامات وكيف يكون البدء</string>
+    <string name="foods_row">ماذا يأكل في عمره الآن، وكيف يُقدَّم</string>
+    <string name="foods_part_guide">الدليل</string>
+    <string name="foods_part_list">الأطعمة</string>
+    <string name="foods_before_title">قبل ستة أشهر</string>
+    <string name="foods_ready_title">علامات الاستعداد للأكل</string>
+    <string name="foods_stages_title">حسب العمر</string>
+    <string name="foods_now">عمره الآن</string>
+    <string name="foods_safety_title">الأمان والاختناق</string>
+    <string name="foods_avoid_title">لا يُعطى للطفل</string>
+    <string name="foods_allergens_title">الأطعمة المسببة للحساسية</string>
+    <string name="foods_allergy_signs_title">علامات حساسية خطيرة</string>
+    <string name="foods_all">الكل</string>
+    <string name="foods_list_before">هذه الأطعمة تبدأ عند ستة أشهر تقريبًا، والطريقة المكتوبة هي طريقة البداية.</string>
+    <string name="foods_not_yet">لم يحن وقته بعد.</string>
+    <string name="foods_tag_choking">خطر اختناق</string>
+    <string name="foods_tag_allergen">مسبب حساسية</string>
+    <string name="foods_tag_iron">غني بالحديد</string>
+    <string name="foods_from_9">من 9 أشهر</string>
+    <string name="foods_from_12">بعد السنة</string>
+    <string name="foods_band_6">من 6 إلى 8 أشهر</string>
+    <string name="foods_band_9">من 9 إلى 11 شهرًا</string>
+    <string name="foods_band_12">من سنة</string>
+    <string name="foods_source">المصادر: %1$s</string>
     <string name="exercises_picture_credit">الصور: %1$s</string>
     <!-- The daily program (third trimester). Shown to the mother only: she ticks her own exercises. -->
     <string name="routine_title">برنامج اليوم</string>
@@ -509,9 +536,9 @@
     <string name="privacy_title">خصوصيتك</string>
     <string name="privacy_text">لا يطلب التطبيق إذن الاتصال بالإنترنت، ولا يرسل بياناتك لأي جهة. كل ما تسجلينه يبقى على هاتفك، وفي النسخة الاحتياطية التي تحفظينها أنتِ. وإذا كان النسخ الاحتياطي مفعّلًا في أندرويد على هاتفك، فقد يحفظ النظام نسخة في حسابك الخاص على جوجل لتستعيديها على هاتف جديد؛ هذا من أندرويد وليس من التطبيق، ويمكنك إيقافه من إعدادات الهاتف. صور أطفالك تبقى داخل التطبيق، ولا تخرج منه إلا إذا حفظتِها في المعرض أو أرسلتِها أنتِ. لا إعلانات ولا تتبّع.</string>
     <string name="sources_title">مصادر المعلومات</string>
-    <string name="sources_text">• منحنيات النمو: معايير نمو الطفل من منظمة الصحة العالمية (WHO).\n• المهارات: قوائم CDC «تعرّفوا على العلامات، تصرّفوا مبكرًا» (2022)، مبسّطة.\n• التطعيمات: البرنامج الوطني للتطعيم، المركز الوطني لمكافحة الأمراض – ليبيا.\n• محتوى الحمل: كُتب للتطبيق وسيراجعه طبيب نساء وتوليد.\n• علامات الخطر عند الطفل: دليل منظمة الصحة العالمية للرعاية المتكاملة لأمراض الطفولة (IMCI)، مبسّطة، وسيراجعها طبيب أطفال.</string>
+    <string name="sources_text">• منحنيات النمو: معايير نمو الطفل من منظمة الصحة العالمية (WHO).\n• المهارات: قوائم CDC «تعرّفوا على العلامات، تصرّفوا مبكرًا» (2022)، مبسّطة.\n• التطعيمات: البرنامج الوطني للتطعيم، المركز الوطني لمكافحة الأمراض – ليبيا.\n• محتوى الحمل: كُتب للتطبيق وراجعه طبيب.\n• علامات الخطر عند الطفل: دليل منظمة الصحة العالمية للرعاية المتكاملة لأمراض الطفولة (IMCI)، مبسّطة، وراجعها طبيب.\n• أكل الطفل: إرشادات منظمة الصحة العالمية (WHO) والأكاديمية الأمريكية لطب الأطفال (AAP) وهيئة الصحة البريطانية (NHS) ومراكز CDC.</string>
     <string name="review_title">المراجعة الطبية</string>
-    <string name="review_pending">هذه نسخة تجريبية. المحتوى الطبي ما زال مسودة، وسيراجعه طبيب أطفال وطبيب نساء وتوليد قبل النشر.</string>
+    <string name="review_pending">راجع المحتوى الطبي أطباء مختصون. ما زال مسودة: جدول التطعيمات حتى يُطابَق مع المركز الوطني لمكافحة الأمراض (والمعتمد دائمًا ما يقوله مركز التطعيم)، وقسم «أكل الطفل» حتى يراجعه طبيب أطفال.</string>
     <string name="review_done">راجع المحتوى الطبي أطباء مختصون.</string>
 
     <!-- Notifications -->

@@ -52,7 +52,7 @@ class AdviceTest {
         val content = ContentRepository { path -> File("src/main/assets/$path").inputStream() }.advice
         val facts = items.filter { it.kind == AdviceKind.FACT }
         assertTrue(facts.size >= 30)
-        assertFalse("medical content stays a draft until a doctor reviews it", content.factsReviewed)
+        assertTrue("reviewed by a doctor (owner, 2026-11-28)", content.factsReviewed)
         // Neither the verses and hadith nor the facts take over a stage.
         for (week in 4..42) {
             val shown = AdviceRules.eligible(items, pregnancy(week), today)

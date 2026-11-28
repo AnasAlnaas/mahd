@@ -18,7 +18,7 @@ class ExercisesTest {
 
     @Test
     fun everyPartIsFilledIn() {
-        assertFalse("medical content stays a draft until a doctor reviews it", exercises.reviewed)
+        assertTrue("reviewed by a doctor (owner, 2026-11-28)", exercises.reviewed)
         assertEquals("the owner's 17 exercises", 17, all.size)
         parts.forEach { p ->
             assertTrue(p.intro.isNotEmpty() && p.stages.isNotEmpty() && p.avoid.isNotEmpty())

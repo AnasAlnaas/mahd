@@ -74,6 +74,7 @@ import ly.mahd.app.ui.screens.ChildDangerSignsScreen
 import ly.mahd.app.ui.screens.ChildFormScreen
 import ly.mahd.app.ui.screens.CompareScreen
 import ly.mahd.app.ui.screens.DangerSignsScreen
+import ly.mahd.app.ui.screens.ChildFoodsScreen
 import ly.mahd.app.ui.screens.ExercisesScreen
 import ly.mahd.app.ui.screens.HomeScreen
 import ly.mahd.app.ui.screens.SkillsAndGrowth
@@ -274,6 +275,9 @@ private fun ScreenContent(app: MahdApp, nav: Navigator, profiles: List<Profile>,
             if (selected.isPregnancy) HospitalBagScreen(app, selected, onBack = nav::back)
             else redirect { nav.selectTab(Routes.HOME) }
         Routes.EXERCISES -> ExercisesScreen(app, selected, onBack = nav::back)
+        Routes.CHILD_FOODS ->
+            if (selected.isChild) ChildFoodsScreen(app, selected, onBack = nav::back)
+            else redirect { nav.selectTab(Routes.HOME) }
         "photo" -> {
             val id = arg?.toLongOrNull()
             if (id == null) redirect { nav.back() } else PhotoScreen(app, selected, id, nav)
