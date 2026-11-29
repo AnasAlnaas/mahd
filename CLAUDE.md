@@ -10,7 +10,10 @@ Libyan vaccine schedule or Libyan dialect. Plan: MVP first, add features over ti
 ## Decisions already made (don't re-litigate)
 - Native Android only (Kotlin + Jetpack Compose). ~95% of Libyan phones are Android. Web later (v2).
 - Fully offline. No INTERNET permission, no backend, no accounts, no analytics/ads SDKs.
-- Minimal dependencies: only AndroidX core, activity-compose, Compose BOM (ui, foundation, material3).
+- Minimal dependencies: only AndroidX core, activity-compose, Compose BOM (ui, foundation, material3), plus Google Play's
+  `app-update` (owner's choice, 2026-11-28: in-app update prompt, `util/AppUpdates`). It works through the Play Store
+  app (no INTERNET permission), runs only on copies installed from Play, shows Play's flexible sheet at most every 3 days
+  (`Prefs.updatePromptDate`), and offers "إعادة التشغيل" once downloaded. No Expo/EAS Update: the app is native Kotlin.
   Database = built-in `SQLiteOpenHelper` (not Room). Reminders = `AlarmManager` (not WorkManager).
   JSON = built-in `org.json`. Navigation = tiny custom `Navigator` (no navigation library).
   Icons = hand-written vector drawables (no icon library). Charts = Compose `Canvas`.

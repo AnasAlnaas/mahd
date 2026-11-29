@@ -188,6 +188,10 @@
     <string name="exercises_source">المصادر: %1$s</string>
 
     <!-- What the child eats (child_foods.json). Written to neither parent. -->
+    <string name="update_ready_title">التحديث جاهز</string>
+    <string name="update_ready_text">نزل إصدار جديد من أطوار. إعادة التشغيل تكمل التحديث، ولا تضيع أي بيانات.</string>
+    <string name="update_restart">إعادة التشغيل</string>
+
     <string name="foods_title">أكل الطفل</string>
     <string name="foods_row_before">يبدأ الأكل عند ستة أشهر تقريبًا: العلامات وكيف يكون البدء</string>
     <string name="foods_row">ماذا يأكل في عمره الآن، وكيف يُقدَّم</string>

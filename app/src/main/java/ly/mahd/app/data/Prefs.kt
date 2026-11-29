@@ -131,6 +131,11 @@ class Prefs(context: Context) {
      * After a restore, profile ids may point at different children, so old "already sent" marks are void,
      * and the daily check should run again for the restored profiles.
      */
+    /** When the Play update prompt was last shown (it is shown at most every few days). */
+    var updatePromptDate: LocalDate?
+        get() = sp.getString(KEY_UPDATE_ASKED, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        set(value) = sp.edit { if (value == null) remove(KEY_UPDATE_ASKED) else putString(KEY_UPDATE_ASKED, value.toString()) }
+
     fun resetReminderBookkeeping() = sp.edit {
         sp.all.keys
             .filter { it.startsWith(NOTIFIED_PREFIX) || it.startsWith(WEEK_PREFIX) || it == KEY_LAST_CHECK }
@@ -154,6 +159,7 @@ class Prefs(context: Context) {
         private const val KEY_PERMISSION_ASKED = "notification_permission_asked"
         private const val KEY_REMINDER_PROMPT_DISMISSED = "reminder_prompt_dismissed"
         private const val KEY_LAST_CHECK = "last_reminder_check"
+        private const val KEY_UPDATE_ASKED = "update_prompt_date"
         private const val NOTIFIED_PREFIX = "notified:"
         private const val WEEK_PREFIX = "pregnancy_week:"
     }

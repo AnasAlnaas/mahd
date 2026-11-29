@@ -17,6 +17,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.res.stringResource
 import ly.mahd.app.data.Parent
 import ly.mahd.app.data.ThemeMode
 import ly.mahd.app.reminders.Notifications
@@ -25,11 +26,13 @@ import ly.mahd.app.reminders.ReminderScheduler
 import ly.mahd.app.ui.MahdRoot
 import ly.mahd.app.ui.OpenRequest
 import ly.mahd.app.ui.Routes
+import ly.mahd.app.ui.components.ConfirmDialog
 import ly.mahd.app.ui.components.LocalParent
 import ly.mahd.app.ui.components.LocalResumeCount
 import ly.mahd.app.ui.components.LocalToday
 import ly.mahd.app.ui.theme.MahdTheme
 import ly.mahd.app.util.AppLocale
+import ly.mahd.app.util.AppUpdates
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
@@ -43,6 +46,9 @@ class MainActivity : ComponentActivity() {
     /** Set when the app is opened from a reminder; MahdRoot shows that profile and tab, then clears it. */
     private val openRequest = mutableStateOf<OpenRequest?>(null)
 
+    /** Google Play's update prompt (does nothing on copies not installed from Play). */
+    private lateinit var updates: AppUpdates
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocale.wrap(newBase))
     }
@@ -52,6 +58,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Only on a fresh start: after a screen rotation the same intent must not move the mother again.
         if (savedInstanceState == null) openFromReminder(intent)
+        updates = AppUpdates(this, app.prefs)
+        if (savedInstanceState == null) updates.checkForUpdate()
         // Who this screen speaks to; the text was already chosen for them when the activity started (AppLocale).
         val startedAs = app.prefs.parent.value
         // The window shows for a moment before Compose draws; paint it in the chosen mode and the parent's colours.
@@ -94,6 +102,15 @@ class MainActivity : ComponentActivity() {
                     LocalParent provides (startedAs ?: Parent.MOTHER),
                 ) {
                     MahdRoot(app, openRequest.value, onOpenHandled = { openRequest.value = null })
+                    if (updates.ready.value) {
+                        ConfirmDialog(
+                            title = stringResource(R.string.update_ready_title),
+                            text = stringResource(R.string.update_ready_text),
+                            confirmLabel = stringResource(R.string.update_restart),
+                            onConfirm = updates::restart,
+                            onDismiss = updates::later,
+                        )
+                    }
                 }
             }
         }
@@ -113,6 +130,12 @@ class MainActivity : ComponentActivity() {
         ReminderScheduler.ensureScheduled(this)
         // If today's reminder check has not run yet (late or missing alarm), run it now.
         ReminderReceiver.runIfDue(this)
+        updates.onResume()
+    }
+
+    override fun onDestroy() {
+        updates.onDestroy()
+        super.onDestroy()
     }
 
     private companion object {
