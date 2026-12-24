@@ -147,7 +147,7 @@
     <string name="computed_due_date">موعد الولادة المتوقع: %1$s</string>
     <string name="computed_current_week">عمر الحمل اليوم: %1$s</string>
     <string name="due_date_not_plausible">هذا التاريخ لا يناسب حملاً جاريًا. تأكدي من التاريخ.</string>
-    <string name="due_date_hint">إذا حدّد الطبيب موعد الولادة بالسونار، فاختاري «موعد الولادة» وأدخلي التاريخ الذي حدّده.</string>
+    <string name="due_date_hint">إذا حدّدت الطبيبة موعد الولادة بالسونار، فاختاري «موعد الولادة» وأدخلي التاريخ الذي حدّدته.</string>
     <string name="delete_profile">حذف هذه المتابعة</string>
     <string name="delete_profile_title">حذف المتابعة؟</string>
     <string name="delete_profile_text">سيتم حذف كل البيانات المسجلة في هذا الملف نهائيًا من الهاتف.</string>
@@ -217,7 +217,7 @@
     <string name="exercises_next_pose">الوضعية التالية</string>
     <string name="exercises_father_title">كيف تساعدها</string>
     <string name="exercises_avoid_title">ما يُتجنَّب</string>
-    <string name="exercises_stop_title">علامات توجب التوقف ومراجعة الطبيب</string>
+    <string name="exercises_stop_title">علامات توجب التوقف ومراجعة الطبيبة</string>
     <string name="exercises_source">المصادر: %1$s</string>
 
     <!-- What the child eats (child_foods.json). Written to neither parent. -->
@@ -282,7 +282,7 @@
     <string name="danger_signs_teaser">علامات الخطر أثناء الحمل: اعرفيها جيدًا.</string>
     <string name="danger_signs_intro_title">لا تنتظري</string>
     <string name="danger_signs_intro">إذا ظهرت عليك أي علامة من هذه العلامات، اذهبي إلى أقرب مستشفى أو اتصلي بالإسعاف فورًا، حتى في الليل.</string>
-    <string name="danger_signs_footer">ثقي بإحساسك: إذا شعرتِ أن شيئًا ليس على ما يرام، راجعي الطبيب حتى لو لم يكن في هذه القائمة.</string>
+    <string name="danger_signs_footer">ثقي بإحساسك: إذا شعرتِ أن شيئًا ليس على ما يرام، راجعي الطبيبة حتى لو لم يكن في هذه القائمة.</string>
     <string name="child_danger_signs_title">متى تذهبين بطفلك إلى الطوارئ فورًا؟</string>
     <string name="child_danger_signs_intro">إذا ظهرت على طفلك أي علامة من هذه العلامات، اذهبي به فورًا إلى أقرب مستشفى أو طوارئ أطفال، حتى في الليل.</string>
 

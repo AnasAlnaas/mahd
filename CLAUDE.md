@@ -245,6 +245,8 @@ Every page is a page of the notebook (finished 2026-12-24). The Material look, R
 No expressions Muslims here do not use: "باي باي" → "مع السلامة", "بيك بو" → "لعبة الاختباء", "برافو" → "ما شاء الله",
 songs → أناشيد, and "عيد" only for the two Eids. `WordingTest` lists the words and fails if one comes back; add to it
 when the owner objects to another.
+The mother's own doctor is a woman: "الطبيبة / طبيبتكِ / طبيبتها", with the verbs to match (تطلب الطبيبة), never "الطبيب"
+(also for `drafts/what_to_eat_draft.md` once it is approved). The child's doctor, a dentist and general lines stay "الطبيب".
 
 ## Other UI notes
 - Light/dark: Settings → المظهر offers تلقائي (follow the phone, default) / فاتح / داكن (`Prefs.themeMode`). MainActivity

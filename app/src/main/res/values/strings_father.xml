@@ -19,7 +19,7 @@
 
     <string name="pregnancy_date_question_m">ماذا تعرف؟</string>
     <string name="due_date_not_plausible_m">هذا التاريخ لا يناسب حملاً جاريًا. تأكد من التاريخ.</string>
-    <string name="due_date_hint_m">إذا حدّد الطبيب موعد الولادة بالسونار، فاختر «موعد الولادة» وأدخل التاريخ الذي حدّده.</string>
+    <string name="due_date_hint_m">إذا حدّدت الطبيبة موعد الولادة بالسونار، فاختر «موعد الولادة» وأدخل التاريخ الذي حدّدته.</string>
 
     <string name="baby_born_text_m">أدخل بيانات طفلك لتتحوّل هذه المتابعة من متابعة الحمل إلى متابعة الطفل: التطعيمات والنمو والمهارات.</string>
     <string name="baby_born_hint_m">عند الولادة، انقل هذه المتابعة إلى متابعة الطفل.</string>
@@ -31,7 +31,7 @@
     <string name="danger_signs_teaser_m">علامات الخطر أثناء الحمل: اعرفها جيدًا، فقد تكون أنت من يلاحظها أولًا.</string>
     <string name="danger_signs_intro_title_m">لا تنتظر</string>
     <string name="danger_signs_intro_m">إذا ظهرت على زوجتك أي علامة من هذه العلامات، خذها إلى أقرب مستشفى أو اتصل بالإسعاف فورًا، حتى في الليل.</string>
-    <string name="danger_signs_footer_m">صدّقها إذا قالت إن شيئًا ليس على ما يرام، وخذها إلى الطبيب حتى لو لم يكن في هذه القائمة.</string>
+    <string name="danger_signs_footer_m">صدّقها إذا قالت إن شيئًا ليس على ما يرام، وخذها إلى الطبيبة حتى لو لم يكن في هذه القائمة.</string>
     <string name="child_danger_signs_title_m">متى تذهب بطفلك إلى الطوارئ فورًا؟</string>
     <string name="child_danger_signs_intro_m">إذا ظهرت على طفلك أي علامة من هذه العلامات، اذهب به فورًا إلى أقرب مستشفى أو طوارئ أطفال، حتى في الليل.</string>
     <string name="this_is_your_week_m">هذا هو الأسبوع الحالي</string>

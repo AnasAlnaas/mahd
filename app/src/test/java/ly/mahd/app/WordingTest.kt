@@ -49,4 +49,19 @@ class WordingTest {
         }
         assertEquals(emptyList<String>(), found)
     }
+
+    /** In Libya the mother's doctor is almost always a woman (the owner, 2026-12-24). The child's doctor and a dentist are not meant here. */
+    @Test
+    fun theMothersDoctorIsAWoman() {
+        val aboutHer = listOf("pregnancy", "postpartum", "exercises").flatMap { name ->
+            File("src/main/assets/content/$name.json").readLines().map { "$name.json: ${it.trim()}" }
+        }
+        val hers = listOf("due_date_hint", "past_due", "danger_signs_footer", "exercises_stop_title", "postpartum_soon_title", "notify_checkup_text")
+        val strings = listOf("strings.xml", "strings_father.xml").flatMap { File("src/main/res/values/$it").readLines() }
+            .filter { line -> hers.any { "name=\"$it\"" in line || "name=\"${it}_m\"" in line } }
+        assertTrue(strings.size >= hers.size)
+        val aMan = Regex("طبيب(?![\\p{L}])|طبيبًا|طبيبك|طبيبه")
+        val found = (aboutHer + strings).filter { aMan.containsMatchIn(it.replace("طبيب الأسنان", "")) }
+        assertEquals(emptyList<String>(), found)
+    }
 }
