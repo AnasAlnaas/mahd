@@ -158,7 +158,7 @@ class ContentRepository(private val opener: (String) -> InputStream) {
         }.sortedBy { it.week },
         dangerSigns = o.getJSONArray("dangerSigns").strings(),
         fatherStages = o.optJSONArray("fatherStages")?.objects().orEmpty().map {
-            FatherStage(it.getInt("fromWeek"), it.getInt("toWeek"), it.getString("wife"), it.getString("support"))
+            FatherStage(it.getInt("fromWeek"), it.getInt("toWeek"), it.getString("wife"), it.getString("support"), it.optStringOrNull("smile"))
         },
     )
 
@@ -194,6 +194,7 @@ class ContentRepository(private val opener: (String) -> InputStream) {
                 caesarean = s.getJSONArray("caesarean").strings(),
                 tips = s.getJSONArray("tips").strings(),
                 tipsFather = s.getJSONArray("tipsFather").strings(),
+                smileFather = s.optStringOrNull("smileFather"),
             )
         }.sortedBy { it.fromDay },
         emergencySigns = o.getJSONArray("emergencySigns").strings(),
@@ -250,6 +251,7 @@ class ContentRepository(private val opener: (String) -> InputStream) {
             avoid = p.getJSONArray("avoid").strings(),
             stopSigns = p.getJSONArray("stopSigns").strings(),
             father = p.getJSONArray("father").strings(),
+            fatherSmile = p.optStringOrNull("fatherSmile"),
             source = p.getString("source"),
         )
         return ExercisesContent(
@@ -366,6 +368,8 @@ data class PostpartumStage(
     /** Written to the mother. */
     val tips: List<String>,
     val tipsFather: List<String>,
+    /** A light word for the father under his tips. */
+    val smileFather: String? = null,
 )
 
 data class PostnatalCheckup(val id: String, val fromDay: Int, val toDay: Int, val title: String, val text: String)
@@ -444,6 +448,8 @@ data class ExercisePart(
     /** For the father: how to help. */
     val father: List<String>,
     val source: String,
+    /** A light word for the father under that. */
+    val fatherSmile: String? = null,
 ) {
     val exercises: List<Exercise> get() = stages.flatMap { it.exercises }
 
@@ -573,8 +579,8 @@ private fun JSONObject.optIntOrNull(key: String): Int? =
 private fun JSONObject.optStringOrNull(key: String): String? =
     if (has(key) && !isNull(key)) getString(key) else null
 
-/** One stage of the pregnancy for the father, weeks [fromWeek]..[toWeek] (inclusive). */
-data class FatherStage(val fromWeek: Int, val toWeek: Int, val wife: String, val support: String)
+/** One stage of the pregnancy for the father, weeks [fromWeek]..[toWeek] (inclusive); [smile]: a light word under the advice. */
+data class FatherStage(val fromWeek: Int, val toWeek: Int, val wife: String, val support: String, val smile: String? = null)
 
 /** The father's stage for a pregnancy week (weeks outside the table use the nearest stage). */
 fun PregnancyContent.fatherStage(week: Int): FatherStage? =

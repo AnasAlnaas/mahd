@@ -58,7 +58,7 @@ class MahdApp : Application() {
             }
         }
 
-        Notifications.createChannel(this)
+        Notifications.createChannels(this)
         ReminderScheduler.ensureScheduled(this)
     }
 

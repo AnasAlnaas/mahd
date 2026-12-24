@@ -2,26 +2,9 @@ package ly.mahd.app.ui.screens
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import java.time.LocalDate
 import kotlinx.coroutines.launch
 import ly.mahd.app.MahdApp
 import ly.mahd.app.R
@@ -44,22 +28,36 @@ import ly.mahd.app.data.ProfileKind
 import ly.mahd.app.data.Sex
 import ly.mahd.app.logic.ChildAge
 import ly.mahd.app.logic.MilestoneFocus
+import ly.mahd.app.logic.MoonSky
 import ly.mahd.app.logic.PregnancyMath
-import ly.mahd.app.ui.components.AppCard
-import ly.mahd.app.ui.components.AppFilterChip
-import ly.mahd.app.ui.components.ConnectedChoice
-import ly.mahd.app.ui.components.ExpressiveButton
-import ly.mahd.app.ui.components.MoonPhase
-import ly.mahd.app.ui.components.ConfirmDialog
-import ly.mahd.app.ui.components.DateField
+import ly.mahd.app.ui.components.BlankLine
+import ly.mahd.app.ui.components.ConfirmSlip
+import ly.mahd.app.ui.components.DateEntry
+import ly.mahd.app.ui.components.DrawnMoon
+import ly.mahd.app.ui.components.EntryEnd
+import ly.mahd.app.ui.components.FieldLabel
+import ly.mahd.app.ui.components.FramedEntry
 import ly.mahd.app.ui.components.LocalToday
-import ly.mahd.app.ui.components.SubScreen
+import ly.mahd.app.ui.components.MarginEntry
+import ly.mahd.app.ui.components.NotebookPage
+import ly.mahd.app.ui.components.NotebookScreen
+import ly.mahd.app.ui.components.PageHeading
+import ly.mahd.app.ui.components.PenChoice
+import ly.mahd.app.ui.components.PenChoices
+import ly.mahd.app.ui.components.PenField
+import ly.mahd.app.ui.components.Remark
+import ly.mahd.app.ui.components.SmallMoon
+import ly.mahd.app.ui.components.SwitchEntry
+import ly.mahd.app.ui.components.WideButton
+import ly.mahd.app.ui.components.Written
 import ly.mahd.app.ui.components.fadeAndResize
 import ly.mahd.app.ui.components.fold
+import ly.mahd.app.ui.components.rememberFirstTime
 import ly.mahd.app.ui.components.sharedAxisX
 import ly.mahd.app.ui.components.unfold
+import ly.mahd.app.ui.theme.LocalNotebook
+import ly.mahd.app.ui.theme.NotebookType
 import ly.mahd.app.util.Format
-import java.time.LocalDate
 
 private val dateSaver = Saver<LocalDate?, String>(
     save = { it?.toString() ?: "" },
@@ -70,17 +68,16 @@ private val dateSaver = Saver<LocalDate?, String>(
 private fun earliest(limit: LocalDate, saved: LocalDate?): LocalDate =
     if (saved != null && saved.isBefore(limit)) saved else limit
 
+/** The end of a form: save, and for a saved profile the way to delete it, apart from the rest and in red. */
 @Composable
-private fun FormColumn(padding: PaddingValues, content: @Composable () -> Unit) {
-    Column(
-        Modifier
-            .padding(padding)
-            .fillMaxSize()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) { content() }
+private fun FormButtons(canSave: Boolean, onSave: () -> Unit, onDelete: (() -> Unit)? = null, onCancel: (() -> Unit)? = null) {
+    BlankLine()
+    WideButton(stringResource(R.string.action_save), onSave, enabled = canSave)
+    if (onCancel != null) WideButton(stringResource(R.string.action_cancel), onCancel, filled = false)
+    if (onDelete != null) {
+        BlankLine()
+        WideButton(stringResource(R.string.delete_profile), onDelete, filled = false, color = LocalNotebook.current.red)
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -107,27 +104,23 @@ fun PregnancyFormScreen(app: MahdApp, existing: Profile?, onClose: () -> Unit, o
     val valid = plausible || keepsPastDate
     val res = LocalContext.current.resources
 
-    SubScreen(
-        title = stringResource(if (existing == null) R.string.add_pregnancy else R.string.edit_pregnancy),
-        onBack = onClose,
-    ) { padding ->
-        FormColumn(padding) {
-            OutlinedTextField(
-                value = name,
+    NotebookScreen(stringResource(if (existing == null) R.string.add_pregnancy else R.string.edit_pregnancy), onBack = onClose) {
+        NotebookPage {
+            PenField(
+                stringResource(R.string.pregnancy_name_label),
+                name,
                 onValueChange = { name = it.take(40) },
-                label = { Text(stringResource(R.string.pregnancy_name_label)) },
-                placeholder = { Text(stringResource(R.string.default_pregnancy_name)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                modifier = Modifier.fillMaxWidth(),
+                placeholder = stringResource(R.string.default_pregnancy_name),
+                keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
             )
-
-            Text(stringResource(R.string.pregnancy_date_question), style = MaterialTheme.typography.titleMedium)
-            ConnectedChoice(
+            BlankLine()
+            FieldLabel(stringResource(R.string.pregnancy_date_question))
+            PenChoice(
                 options = listOf(stringResource(R.string.pregnancy_by_last_period), stringResource(R.string.pregnancy_by_due_date)),
                 selected = if (useLastPeriod) 0 else 1,
                 onSelect = { useLastPeriod = it == 0 },
             )
+            BlankLine()
 
             // The calendars also reach back to the saved date when it is older than the usual limit.
             val savedDue = existing?.dueDate
@@ -138,7 +131,7 @@ fun PregnancyFormScreen(app: MahdApp, existing: Profile?, onClose: () -> Unit, o
                 label = "date-way",
             ) { byLastPeriod ->
                 if (byLastPeriod) {
-                    DateField(
+                    DateEntry(
                         label = stringResource(R.string.last_period_label),
                         date = lastPeriod,
                         min = earliest(today.minusWeeks(44), savedDue?.let(PregnancyMath::lastPeriodFromDueDate)),
@@ -146,7 +139,7 @@ fun PregnancyFormScreen(app: MahdApp, existing: Profile?, onClose: () -> Unit, o
                         onDate = { lastPeriod = it },
                     )
                 } else {
-                    DateField(
+                    DateEntry(
                         label = stringResource(R.string.due_date_label),
                         date = dueDate,
                         min = earliest(today.minusWeeks(4), savedDue),
@@ -159,68 +152,48 @@ fun PregnancyFormScreen(app: MahdApp, existing: Profile?, onClose: () -> Unit, o
             // The result of the chosen date; it fades to the new one (and grows or shrinks to fit) when the date changes.
             AnimatedContent(targetState = computedDue, transitionSpec = { fadeAndResize() }, label = "due") { due ->
                 if (due != null) {
-                    AppCard(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                        if (PregnancyMath.isPlausibleDueDate(due, today)) {
-                            val ga = PregnancyMath.gestationalAge(due, today)
-                            Text(
-                                stringResource(R.string.computed_due_date, Format.date(due)),
-                                style = MaterialTheme.typography.titleMedium,
+                    val rose = LocalNotebook.current.rose
+                    val ga = PregnancyMath.gestationalAge(due, today)
+                    val fits = PregnancyMath.isPlausibleDueDate(due, today)
+                    if (fits || (due == existing?.dueDate && due.isBefore(today))) {
+                        MarginEntry(mark = { SmallMoon(MoonSky.phaseFor(PregnancyMath.progress(ga)), rose) }) {
+                            Written(stringResource(R.string.computed_due_date, Format.date(due)), style = NotebookType.entry, color = rose.text)
+                            Written(
+                                if (fits) stringResource(R.string.computed_current_week, Format.gestationalAge(res, ga.weeks, ga.days))
+                                else stringResource(R.string.past_due, Format.days(res, -PregnancyMath.daysUntilDue(due, today))),
                             )
-                            Text(
-                                stringResource(R.string.computed_current_week, Format.gestationalAge(res, ga.weeks, ga.days)),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                        } else if (due == existing?.dueDate && due.isBefore(today)) {
-                            Text(
-                                stringResource(R.string.computed_due_date, Format.date(due)),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                stringResource(R.string.past_due, Format.days(res, -PregnancyMath.daysUntilDue(due, today))),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                        } else {
-                            Text(stringResource(R.string.due_date_not_plausible), style = MaterialTheme.typography.bodyLarge)
                         }
+                    } else {
+                        Written(stringResource(R.string.due_date_not_plausible), color = LocalNotebook.current.red)
                     }
                 }
             }
+            Remark(stringResource(R.string.due_date_hint))
 
-            Text(
-                stringResource(R.string.due_date_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            ExpressiveButton(
-                onClick = {
-                    val due = computedDue ?: return@ExpressiveButton
-                    scope.launch {
-                        if (existing == null) {
-                            val id = app.repository.addProfile(
-                                Profile(0, ProfileKind.PREGNANCY, name.trim(), null, null, due, null),
-                            )
-                            app.prefs.selectProfile(id)
-                        } else {
-                            app.repository.updateProfile(existing.copy(name = name.trim(), dueDate = due))
+            FormButtons(
+                canSave = valid,
+                onSave = {
+                    computedDue?.let { due ->
+                        scope.launch {
+                            if (existing == null) {
+                                val id = app.repository.addProfile(
+                                    Profile(0, ProfileKind.PREGNANCY, name.trim(), null, null, due, null),
+                                )
+                                app.prefs.selectProfile(id)
+                            } else {
+                                app.repository.updateProfile(existing.copy(name = name.trim(), dueDate = due))
+                            }
+                            onSaved()
                         }
-                        onSaved()
                     }
                 },
-                enabled = valid,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-            ) { Text(stringResource(R.string.action_save)) }
-
-            if (existing != null) {
-                TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.delete_profile), color = MaterialTheme.colorScheme.error)
-                }
-            }
+                onDelete = if (existing != null) ({ confirmDelete = true }) else null,
+            )
         }
     }
 
     if (confirmDelete && existing != null) {
-        ConfirmDialog(
+        ConfirmSlip(
             title = stringResource(R.string.delete_profile_title),
             text = stringResource(R.string.delete_profile_text),
             confirmLabel = stringResource(R.string.action_delete),
@@ -244,7 +217,6 @@ fun PregnancyFormScreen(app: MahdApp, existing: Profile?, onClose: () -> Unit, o
 /** Weeks offered for "born early": 24 to 36 completed weeks. */
 private val PRETERM_WEEKS = (24..36).toList()
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChildFormScreen(app: MahdApp, existing: Profile?, onClose: () -> Unit, onSaved: () -> Unit = onClose) {
     val today = LocalToday.current
@@ -258,31 +230,31 @@ fun ChildFormScreen(app: MahdApp, existing: Profile?, onClose: () -> Unit, onSav
 
     val valid = name.isNotBlank() && sex != null && birth != null
 
-    SubScreen(
-        title = stringResource(if (existing == null) R.string.add_child else R.string.edit_child),
-        onBack = onClose,
-    ) { padding ->
-        FormColumn(padding) {
+    NotebookScreen(stringResource(if (existing == null) R.string.add_child else R.string.edit_child), onBack = onClose) {
+        NotebookPage {
             ChildBasicsFields(
                 name = name, onName = { name = it },
                 sex = sex, onSex = { sex = it },
             )
-            DateField(
+            BlankLine()
+            DateEntry(
                 label = stringResource(R.string.birth_date_label),
                 date = birth,
                 min = today.minusYears(6),
                 max = today,
                 onDate = { birth = it },
             )
+            BlankLine()
             PrematureFields(
                 premature = premature, onPremature = { premature = it },
                 weeks = weeksAtBirth, onWeeks = { weeksAtBirth = it },
             )
 
-            ExpressiveButton(
-                onClick = {
-                    val b = birth ?: return@ExpressiveButton
-                    val s = Sex.fromCode(sex) ?: return@ExpressiveButton
+            FormButtons(
+                canSave = valid,
+                onSave = save@{
+                    val b = birth ?: return@save
+                    val s = Sex.fromCode(sex) ?: return@save
                     val weeks = if (premature) weeksAtBirth else existing?.weeksAtBirth?.takeIf { it >= 37 }
                     scope.launch {
                         if (existing == null) {
@@ -301,20 +273,13 @@ fun ChildFormScreen(app: MahdApp, existing: Profile?, onClose: () -> Unit, onSav
                         onSaved()
                     }
                 },
-                enabled = valid,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-            ) { Text(stringResource(R.string.action_save)) }
-
-            if (existing != null) {
-                TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.delete_profile), color = MaterialTheme.colorScheme.error)
-                }
-            }
+                onDelete = if (existing != null) ({ confirmDelete = true }) else null,
+            )
         }
     }
 
     if (confirmDelete && existing != null) {
-        ConfirmDialog(
+        ConfirmSlip(
             title = stringResource(R.string.delete_profile_title),
             text = stringResource(R.string.delete_profile_text),
             confirmLabel = stringResource(R.string.action_delete),
@@ -333,49 +298,31 @@ fun ChildFormScreen(app: MahdApp, existing: Profile?, onClose: () -> Unit, onSav
 
 @Composable
 private fun ChildBasicsFields(name: String, onName: (String) -> Unit, sex: String?, onSex: (String) -> Unit) {
-    OutlinedTextField(
-        value = name,
+    PenField(
+        stringResource(R.string.child_name_label),
+        name,
         onValueChange = { onName(it.take(40)) },
-        label = { Text(stringResource(R.string.child_name_label)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-        modifier = Modifier.fillMaxWidth(),
+        keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
     )
-    Text(stringResource(R.string.sex_label), style = MaterialTheme.typography.titleMedium)
+    BlankLine()
+    FieldLabel(stringResource(R.string.sex_label))
     val sexes = listOf(Sex.BOY.code, Sex.GIRL.code)
-    ConnectedChoice(
+    PenChoice(
         options = listOf(stringResource(R.string.sex_boy), stringResource(R.string.sex_girl)),
         selected = sexes.indexOf(sex).takeIf { it >= 0 },
         onSelect = { onSex(sexes[it]) },
     )
-    Text(
-        stringResource(R.string.sex_why),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    Written(stringResource(R.string.sex_why), style = NotebookType.small)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PrematureFields(premature: Boolean, onPremature: (Boolean) -> Unit, weeks: Int, onWeeks: (Int) -> Unit) {
-    AppCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.premature_question), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.premature_hint), style = MaterialTheme.typography.bodyMedium)
-            }
-            Switch(checked = premature, onCheckedChange = onPremature)
-        }
-        // The weeks unfold under the switch.
-        AnimatedVisibility(visible = premature, enter = unfold(), exit = fold()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.premature_weeks_label), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PRETERM_WEEKS.forEach { w ->
-                        AppFilterChip(selected = weeks == w, onClick = { onWeeks(w) }, label = w.toString())
-                    }
-                }
-            }
+    SwitchEntry(stringResource(R.string.premature_question), stringResource(R.string.premature_hint), premature, onPremature)
+    // The weeks unfold under the switch.
+    AnimatedVisibility(visible = premature, enter = unfold(), exit = fold()) {
+        Column {
+            FieldLabel(stringResource(R.string.premature_weeks_label))
+            PenChoices(PRETERM_WEEKS.map { it.toString() }, PRETERM_WEEKS.indexOf(weeks), onSelect = { onWeeks(PRETERM_WEEKS[it]) })
         }
     }
 }
@@ -400,29 +347,21 @@ fun BabyBornScreen(app: MahdApp, pregnancy: Profile, onDone: () -> Unit, onClose
 
     /** The second step: the baby's details, after [birthType] was chosen. */
     @Composable
-    fun Details(birthType: BirthType) = SubScreen(title = stringResource(R.string.baby_born_title), onBack = onClose) { padding ->
-        FormColumn(padding) {
-            AppCard(containerColor = MaterialTheme.colorScheme.primaryContainer) {
-                MoonPhase(1f, size = 40.dp)
-
-                Text(stringResource(R.string.baby_born_congrats), style = MaterialTheme.typography.headlineMedium)
-                Text(stringResource(R.string.baby_born_text), style = MaterialTheme.typography.bodyLarge)
-            }
-            AppCard(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(
-                            R.string.baby_born_type_line,
-                            stringResource(if (birthType == BirthType.NATURAL) R.string.birth_natural else R.string.birth_caesarean),
-                        ),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = { birthTypeCode = null }) { Text(stringResource(R.string.action_change)) }
-                }
-            }
+    fun Details(birthType: BirthType) = NotebookScreen(stringResource(R.string.baby_born_title), onBack = onClose) {
+        NotebookPage {
+            Written(stringResource(R.string.baby_born_text))
+            FramedEntry(
+                stringResource(
+                    R.string.baby_born_type_line,
+                    stringResource(if (birthType == BirthType.NATURAL) R.string.birth_natural else R.string.birth_caesarean),
+                ),
+                onClick = { birthTypeCode = null },
+                end = EntryEnd.Word(stringResource(R.string.action_change)),
+            )
+            BlankLine()
             ChildBasicsFields(name = name, onName = { name = it }, sex = sex, onSex = { sex = it })
-            DateField(
+            BlankLine()
+            DateEntry(
                 label = stringResource(R.string.birth_date_label),
                 date = birth,
                 min = due.minusWeeks(18),
@@ -431,21 +370,17 @@ fun BabyBornScreen(app: MahdApp, pregnancy: Profile, onDone: () -> Unit, onClose
             )
             AnimatedContent(targetState = weeksAtBirth, transitionSpec = { fadeAndResize() }, label = "weeks") { weeks ->
                 if (weeks != null) {
-                    AppCard(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                        Text(
-                            stringResource(R.string.baby_born_weeks, weeks.toString()),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        if (weeks < 37) {
-                            Text(stringResource(R.string.baby_born_premature_note), style = MaterialTheme.typography.bodyMedium)
-                        }
+                    Column {
+                        Written(stringResource(R.string.baby_born_weeks, weeks.toString()))
+                        if (weeks < 37) Remark(stringResource(R.string.baby_born_premature_note))
                     }
                 }
             }
-            ExpressiveButton(
-                onClick = {
-                    val b = birth ?: return@ExpressiveButton
-                    val s = Sex.fromCode(sex) ?: return@ExpressiveButton
+            FormButtons(
+                canSave = valid,
+                onSave = save@{
+                    val b = birth ?: return@save
+                    val s = Sex.fromCode(sex) ?: return@save
                     scope.launch {
                         app.repository.updateProfile(
                             pregnancy.copy(
@@ -460,12 +395,8 @@ fun BabyBornScreen(app: MahdApp, pregnancy: Profile, onDone: () -> Unit, onClose
                         onDone()
                     }
                 },
-                enabled = valid,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-            ) { Text(stringResource(R.string.action_save)) }
-            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.action_cancel))
-            }
+                onCancel = onClose,
+            )
         }
     }
 
@@ -482,29 +413,30 @@ fun BabyBornScreen(app: MahdApp, pregnancy: Profile, onDone: () -> Unit, onClose
 /** The first step of "my baby is born": a natural birth or a caesarean (طبيعية أو عملية). */
 @Composable
 private fun BirthTypeDecision(onPick: (BirthType) -> Unit, onClose: () -> Unit) {
-    SubScreen(title = stringResource(R.string.baby_born_title), onBack = onClose) { padding ->
-        FormColumn(padding) {
-            AppCard(containerColor = MaterialTheme.colorScheme.primaryContainer) {
-                MoonPhase(1f, size = 40.dp)
-                Text(stringResource(R.string.baby_born_congrats), style = MaterialTheme.typography.headlineMedium)
-            }
-            Text(stringResource(R.string.baby_born_type_question), style = MaterialTheme.typography.titleLarge)
-            Text(
-                stringResource(R.string.baby_born_type_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            ExpressiveButton(
-                onClick = { onPick(BirthType.NATURAL) },
-                modifier = Modifier.fillMaxWidth().height(64.dp),
-            ) { Text(stringResource(R.string.birth_natural_long)) }
-            ExpressiveButton(
-                onClick = { onPick(BirthType.CAESAREAN) },
-                modifier = Modifier.fillMaxWidth().height(64.dp),
-            ) { Text(stringResource(R.string.birth_caesarean_long)) }
-            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.action_cancel))
-            }
+    NotebookScreen(stringResource(R.string.baby_born_title), onBack = onClose) {
+        val book = LocalNotebook.current
+        val firstTime = rememberFirstTime("born")
+        NotebookPage(
+            artHeight = 236.dp,
+            // The moon of the pregnancy is complete.
+            art = {
+                DrawnMoon(
+                    phase = MoonSky.FULL,
+                    pencil = book.rose,
+                    size = 200.dp,
+                    description = stringResource(R.string.baby_born_congrats),
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
+                    startPhase = if (firstTime) MoonSky.phaseFor(0.9f) else null,
+                )
+            },
+        ) {
+            PageHeading(stringResource(R.string.baby_born_congrats))
+            Written(stringResource(R.string.baby_born_type_question), style = NotebookType.entry)
+            Written(stringResource(R.string.baby_born_type_hint), style = NotebookType.small)
+            FramedEntry(stringResource(R.string.birth_natural_long), onClick = { onPick(BirthType.NATURAL) })
+            FramedEntry(stringResource(R.string.birth_caesarean_long), onClick = { onPick(BirthType.CAESAREAN) })
+            BlankLine()
+            WideButton(stringResource(R.string.action_cancel), onClose, filled = false)
         }
     }
 }

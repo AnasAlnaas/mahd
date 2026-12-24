@@ -19,7 +19,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
@@ -32,28 +31,16 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import ly.mahd.app.ui.theme.AppMotion
 
 // Everything here answers something the mother did or opened: a screen coming or going, a number changing, a finger
@@ -102,12 +89,6 @@ fun <S> AnimatedContentTransitionScope<S>.closeScreen(towards: SlideDirection = 
         targetContentZIndex = -1f,
     )
 }
-
-/** Material's fade through, for the bottom tabs: the old page fades out, the new one fades in and grows into place. */
-fun <S> AnimatedContentTransitionScope<S>.fadeThrough(): ContentTransform =
-    (fadeIn(tween(220, delayMillis = 90, easing = LinearOutSlowInEasing)) +
-        scaleIn(tween(320, delayMillis = 90, easing = EmphasizedDecelerate), initialScale = 0.95f)) togetherWith
-        fadeOut(tween(90, easing = FastOutLinearInEasing))
 
 /**
  * Material's shared axis, for moving between neighbours (pregnancy / after the birth, skills / growth, the steps of
@@ -173,46 +154,6 @@ private fun firstNumber(text: String): Double? = NUMBER.find(text)?.value?.repla
 // Touch
 // ---------------------------------------------------------------------------------------------
 
-/**
- * [base] with its corners rounding out towards [pressedCorner] while [source] is pressed, then springing back:
- * the rows' version of the buttons' squash (Material 3 Expressive). Corners already rounder stay as they are.
- */
-@Composable
-fun rememberPressMorph(base: Shape, source: InteractionSource, pressedCorner: Dp = 18.dp): Shape {
-    val pressed by source.collectIsPressedAsState()
-    val fraction by animateFloatAsState(if (pressed) 1f else 0f, AppMotion.fastSpatial(), label = "morph")
-    return remember(base, fraction, pressedCorner) {
-        if (fraction == 0f) base else MorphedShape(base, fraction, pressedCorner)
-    }
-}
-
-private class MorphedShape(private val base: Shape, private val fraction: Float, private val to: Dp) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val target = with(density) { to.toPx() }
-        val limit = size.minDimension / 2
-        fun morph(r: CornerRadius) = CornerRadius(
-            (r.x + (maxOf(r.x, target) - r.x) * fraction).coerceIn(0f, limit),
-            (r.y + (maxOf(r.y, target) - r.y) * fraction).coerceIn(0f, limit),
-        )
-        return when (val outline = base.createOutline(size, layoutDirection, density)) {
-            is Outline.Rounded -> outline.roundRect.let { r ->
-                Outline.Rounded(
-                    RoundRect(
-                        r.left, r.top, r.right, r.bottom,
-                        morph(r.topLeftCornerRadius), morph(r.topRightCornerRadius),
-                        morph(r.bottomRightCornerRadius), morph(r.bottomLeftCornerRadius),
-                    ),
-                )
-            }
-            is Outline.Rectangle -> outline.rect.let { r ->
-                val c = morph(CornerRadius.Zero)
-                Outline.Rounded(RoundRect(r.left, r.top, r.right, r.bottom, c, c, c, c))
-            }
-            else -> outline
-        }
-    }
-}
-
 /** A card that gives a little under the finger: it shrinks a touch while pressed and springs back. */
 @Composable
 fun Modifier.pressScale(source: InteractionSource, pressedScale: Float = 0.97f): Modifier {
@@ -228,51 +169,12 @@ fun Modifier.pressScale(source: InteractionSource, pressedScale: Float = 0.97f):
 // Appearing
 // ---------------------------------------------------------------------------------------------
 
-private const val STAGGER_MS = 460
-private const val STAGGER_STEP_MS = 55
-private const val STAGGER_MAX_STEPS = 6
-private const val STAGGER_WINDOW_MS = 400L
-private val STAGGER_RISE = 18.dp
+/** Pages already opened since the app started (see [rememberFirstTime]). */
+private val openedPages = mutableSetOf<Any>()
 
-/** Pages whose first blocks have already risen into place since the app started (see [rememberEnterStagger]). */
-private val staggeredPages = mutableSetOf<Any>()
-
-/** Which blocks of a page rise into place (see [staggerIn]). */
-@Stable
-class EnterStagger internal constructor(internal var open: Boolean)
-
-/**
- * Lets the first blocks of the page [key] rise softly into place one after another, the first time it appears
- * after the app starts: not each time the mother comes back to it, and not for blocks scrolled into view later.
- */
+/** True the first time the page [key] is opened after the app starts: its moon is coloured in then, and only then. */
 @Composable
-fun rememberEnterStagger(key: Any): EnterStagger {
-    val stagger = remember(key) { EnterStagger(open = staggeredPages.add(key)) }
-    LaunchedEffect(stagger) {
-        // What the page shows in its first moments takes part; anything after that simply appears.
-        delay(STAGGER_WINDOW_MS)
-        stagger.open = false
-    }
-    return stagger
-}
-
-/** The [index]th block of a page rising into place (see [rememberEnterStagger]). */
-@Composable
-fun Modifier.staggerIn(stagger: EnterStagger, index: Int): Modifier {
-    val play = remember { stagger.open }
-    if (!play) return this
-    val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        val delay = index.coerceAtMost(STAGGER_MAX_STEPS) * STAGGER_STEP_MS
-        progress.animateTo(1f, tween(STAGGER_MS, delayMillis = delay, easing = EmphasizedDecelerate))
-    }
-    val rise = with(LocalDensity.current) { STAGGER_RISE.toPx() }
-    return graphicsLayer {
-        val p = progress.value
-        alpha = p
-        translationY = (1f - p) * rise
-    }
-}
+fun rememberFirstTime(key: Any): Boolean = remember(key) { openedPages.add(key) }
 
 /**
  * A picture that fades in once it has loaded, instead of popping in. Draws nothing while [bitmap] is null; a picture

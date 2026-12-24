@@ -2,51 +2,65 @@ package ly.mahd.app.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import ly.mahd.app.MahdApp
 import ly.mahd.app.R
 import ly.mahd.app.data.Parent
-import ly.mahd.app.ui.components.AppCard
+import ly.mahd.app.logic.MoonSky
 import ly.mahd.app.ui.components.AppIcon
-import ly.mahd.app.ui.components.ExpressiveButton
-import ly.mahd.app.ui.components.GroupItem
-import ly.mahd.app.ui.components.GroupRow
-import ly.mahd.app.ui.components.ListGroup
-import ly.mahd.app.ui.components.MoonPhase
+import ly.mahd.app.ui.components.BlankLine
+import ly.mahd.app.ui.components.EmptyMoon
+import ly.mahd.app.ui.components.FramedEntry
+import ly.mahd.app.ui.components.MarginEntry
+import ly.mahd.app.ui.components.NotebookPage
+import ly.mahd.app.ui.components.OpenNotebook
+import ly.mahd.app.ui.components.PageHeading
+import ly.mahd.app.ui.components.SmallMoon
+import ly.mahd.app.ui.components.StageMoons
+import ly.mahd.app.ui.components.WideButton
+import ly.mahd.app.ui.components.Written
+import ly.mahd.app.ui.components.rememberFibres
 import ly.mahd.app.ui.components.sharedAxisX
+import ly.mahd.app.ui.theme.LocalNotebook
+import ly.mahd.app.ui.theme.NotebookType
+import ly.mahd.app.ui.theme.Pencil
+import ly.mahd.app.ui.theme.notebookColors
 
 /**
  * First run: welcome + disclaimer, then "I'm pregnant" or "I have a child", then the form.
@@ -110,110 +124,60 @@ private fun stepOrder(step: String) = when (step) {
 
 @Composable
 private fun WelcomeScreen(onContinue: () -> Unit) {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                // The launcher icon's three moons, filling one after the other.
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    listOf(0.25f, 0.5f, 1f).forEach { MoonPhase(it, size = 36.dp) }
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    stringResource(R.string.welcome_title),
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(stringResource(R.string.welcome_subtitle), style = MaterialTheme.typography.titleMedium)
+    OpenNotebook(header = null) {
+        NotebookPage(artHeight = 132.dp, art = { StageMoons(64.dp, Modifier.align(Alignment.Center)) }) {
+            PageHeading(stringResource(R.string.welcome_title))
+            Written(stringResource(R.string.welcome_subtitle), style = NotebookType.entry)
+            BlankLine()
+            val book = LocalNotebook.current
+            Feature(book.rose, 0.5f, stringResource(R.string.welcome_feature_pregnancy))
+            Feature(book.rose, 1f, stringResource(R.string.welcome_feature_vaccines))
+            Feature(book.teal, 1f, stringResource(R.string.welcome_feature_growth))
+            Feature(book.gold, 1f, stringResource(R.string.welcome_feature_milestones))
+            MarginEntry(mark = { AppIcon(R.drawable.ic_lock, null, Modifier.size(24.dp), tint = book.ink) }) {
+                Written(stringResource(R.string.welcome_feature_privacy))
             }
-            ListGroup {
-                Feature(R.drawable.ic_pregnancy, stringResource(R.string.welcome_feature_pregnancy))
-                Feature(R.drawable.ic_vaccine, stringResource(R.string.welcome_feature_vaccines))
-                Feature(R.drawable.ic_growth, stringResource(R.string.welcome_feature_growth))
-                Feature(R.drawable.ic_milestones, stringResource(R.string.welcome_feature_milestones))
-                Feature(R.drawable.ic_lock, stringResource(R.string.welcome_feature_privacy))
-            }
-            AppCard(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                Text(stringResource(R.string.disclaimer_title), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.disclaimer_text), style = MaterialTheme.typography.bodyMedium)
-            }
-            ExpressiveButton(onClick = onContinue, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                Text(stringResource(R.string.welcome_accept))
-            }
+            BlankLine()
+            Disclaimer()
+            BlankLine()
+            WideButton(stringResource(R.string.welcome_accept), onClick = onContinue)
         }
     }
 }
 
+/** Something the notebook keeps, with the moon it is drawn with. */
 @Composable
-private fun Feature(icon: Int, text: String) {
-    GroupRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AppIcon(icon, null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(16.dp))
-            Text(text, style = MaterialTheme.typography.bodyLarge)
-        }
-    }
-}
+private fun Feature(pencil: Pencil, share: Float, text: String) =
+    MarginEntry(mark = { SmallMoon(MoonSky.phaseFor(share), pencil) }) { Written(text) }
 
 @Composable
 private fun ChooseStartScreen(onPregnant: () -> Unit, onChild: () -> Unit, onRestore: () -> Unit) {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        // Centred when everything fits; scrolls on a small phone or with a large font instead of cutting off the end.
-        BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(min = maxHeight)
-                    .padding(horizontal = 16.dp, vertical = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
-            ) {
-                Text(
-                    stringResource(R.string.choose_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                )
-                ListGroup {
-                    // A half moon for a pregnancy (on the way), a full one for a child who has arrived.
-                    BigChoice(0.5f, stringResource(R.string.choose_pregnant), stringResource(R.string.choose_pregnant_hint), onPregnant)
-                    BigChoice(1f, stringResource(R.string.choose_child), stringResource(R.string.choose_child_hint), onChild)
-                }
-                ListGroup {
-                    GroupItem(
-                        headline = stringResource(R.string.choose_restore),
-                        supporting = stringResource(R.string.choose_restore_hint),
-                        onClick = onRestore,
-                    )
-                }
-                Text(
-                    stringResource(R.string.choose_more_later),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun BigChoice(moon: Float, title: String, hint: String, onClick: () -> Unit) {
-    GroupRow(onClick = onClick, contentPadding = PaddingValues(20.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            MoonPhase(moon, size = 52.dp)
-            Spacer(Modifier.width(20.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleLarge)
-                Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            AppIcon(R.drawable.ic_chevron_forward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    OpenNotebook(header = null) {
+        NotebookPage(artHeight = 132.dp, art = { StageMoons(64.dp, Modifier.align(Alignment.Center)) }) {
+            val book = LocalNotebook.current
+            PageHeading(stringResource(R.string.choose_title))
+            // A half moon for a pregnancy (on the way), a full one for a child who has arrived.
+            FramedEntry(
+                stringResource(R.string.choose_pregnant),
+                onPregnant,
+                hint = stringResource(R.string.choose_pregnant_hint),
+                mark = { SmallMoon(MoonSky.phaseFor(0.5f), book.rose, size = 36.dp) },
+            )
+            FramedEntry(
+                stringResource(R.string.choose_child),
+                onChild,
+                hint = stringResource(R.string.choose_child_hint),
+                mark = { SmallMoon(MoonSky.FULL, book.rose, size = 36.dp) },
+            )
+            BlankLine()
+            FramedEntry(
+                stringResource(R.string.choose_restore),
+                onRestore,
+                hint = stringResource(R.string.choose_restore_hint),
+                mark = { EmptyMoon(size = 36.dp) },
+            )
+            BlankLine()
+            Written(stringResource(R.string.choose_more_later), style = NotebookType.small)
         }
     }
 }
@@ -221,58 +185,59 @@ private fun BigChoice(moon: Float, title: String, hint: String, onClick: () -> U
 /**
  * Asked once, before anything else: is the mother or the father using the app on this phone?
  * The answer changes the voice of every text, the advice, and the colours (rose or blue). Changeable in Settings.
+ *
+ * It is the notebook's cover, still closed, with its label in the middle.
  */
 @Composable
 fun ParentChoiceScreen(app: MahdApp) {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(min = maxHeight)
-                    .padding(horizontal = 16.dp, vertical = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
-            ) {
-                Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        listOf(0.25f, 0.5f, 1f).forEach { MoonPhase(it, size = 28.dp) }
-                    }
-                    Text(stringResource(R.string.role_title), style = MaterialTheme.typography.headlineMedium)
+    val book = LocalNotebook.current
+    val night = book.shadeAlpha == 0f
+    val fibres = rememberFibres()
+    BoxWithConstraints(Modifier.fillMaxSize().background(book.cover).drawBehind { drawRect(fibres) }.systemBarsPadding()) {
+        Box(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(20.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides book.print) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .shadow(3.dp, LABEL_SHAPE)
+                        .background(book.paper, LABEL_SHAPE)
+                        .clip(LABEL_SHAPE)
+                        .drawBehind { drawRect(fibres) }
+                        .padding(horizontal = 16.dp, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    StageMoons(48.dp)
+                    Text(stringResource(R.string.app_name), color = book.ink, style = NotebookType.heading)
                     Text(
-                        stringResource(R.string.role_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        stringResource(R.string.role_title),
+                        Modifier.semantics { heading() },
+                        style = NotebookType.label,
+                        textAlign = TextAlign.Center,
                     )
-                }
-                ListGroup {
-                    // Each choice shows its own colour: rose for the mother, blue for the father.
-                    RoleChoice(MOTHER_ROSE, stringResource(R.string.role_mother), stringResource(R.string.role_mother_hint)) {
-                        app.prefs.setParent(Parent.MOTHER)
+                    Spacer(Modifier.height(12.dp))
+                    // Each choice shows its own pencil: rose for the mother, blue for the father.
+                    listOf(
+                        Triple(Parent.MOTHER, R.string.role_mother, R.string.role_mother_hint),
+                        Triple(Parent.FATHER, R.string.role_father, R.string.role_father_hint),
+                    ).forEach { (parent, title, hint) ->
+                        val pencil = notebookColors(night, father = parent == Parent.FATHER).rose
+                        FramedEntry(
+                            stringResource(title),
+                            onClick = { app.prefs.setParent(parent) },
+                            hint = stringResource(hint),
+                            line = pencil.stroke,
+                            mark = { SmallMoon(MoonSky.FULL, pencil, size = 36.dp) },
+                        )
                     }
-                    RoleChoice(FATHER_BLUE, stringResource(R.string.role_father), stringResource(R.string.role_father_hint)) {
-                        app.prefs.setParent(Parent.FATHER)
-                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text(stringResource(R.string.role_hint), style = NotebookType.hint, textAlign = TextAlign.Center)
                 }
             }
         }
     }
 }
 
-private val MOTHER_ROSE = Color(0xFFA23B5B)
-private val FATHER_BLUE = Color(0xFF2C5A9E)
-
-@Composable
-private fun RoleChoice(color: Color, title: String, hint: String, onClick: () -> Unit) {
-    GroupRow(onClick = onClick, contentPadding = PaddingValues(20.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            MoonPhase(1f, size = 44.dp, lit = color)
-            Spacer(Modifier.width(20.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleLarge)
-                Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            AppIcon(R.drawable.ic_chevron_forward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
+private val LABEL_SHAPE = RoundedCornerShape(6.dp)

@@ -1,32 +1,31 @@
 package ly.mahd.app.ui.screens
 
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -38,6 +37,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -51,63 +51,41 @@ import ly.mahd.app.data.MilestoneAnswer
 import ly.mahd.app.data.Profile
 import ly.mahd.app.logic.ChildAge
 import ly.mahd.app.logic.MilestoneFocus
-import ly.mahd.app.ui.components.AppCard
-import ly.mahd.app.ui.components.BulletList
-import ly.mahd.app.ui.components.ConnectedChoice
-import ly.mahd.app.ui.components.DraftNotice
-import ly.mahd.app.ui.components.ExpressiveButton
-import ly.mahd.app.ui.components.GroupRow
+import ly.mahd.app.logic.MoonSky
+import ly.mahd.app.ui.components.BlankLine
+import ly.mahd.app.ui.components.EntryEnd
+import ly.mahd.app.ui.components.FramedEntry
 import ly.mahd.app.ui.components.LocalParent
 import ly.mahd.app.ui.components.LocalToday
-import ly.mahd.app.ui.components.MoonPhase
-import ly.mahd.app.ui.components.RollingText
+import ly.mahd.app.ui.components.MOON_ART
+import ly.mahd.app.ui.components.MarginEntry
+import ly.mahd.app.ui.components.MoonArt
+import ly.mahd.app.ui.components.NotebookList
+import ly.mahd.app.ui.components.NotebookPage
+import ly.mahd.app.ui.components.PenChoice
+import ly.mahd.app.ui.components.Points
+import ly.mahd.app.ui.components.Remark
+import ly.mahd.app.ui.components.SectionTitle
+import ly.mahd.app.ui.components.SmallMoon
 import ly.mahd.app.ui.components.SparkBurst
-import ly.mahd.app.ui.components.sharedAxisX
-import ly.mahd.app.ui.components.WarningCard
-import ly.mahd.app.ui.components.groupRowShape
-import ly.mahd.app.ui.Navigator
-import ly.mahd.app.ui.Routes
+import ly.mahd.app.ui.components.Warning
+import ly.mahd.app.ui.components.WideButton
+import ly.mahd.app.ui.components.Written
+import ly.mahd.app.ui.components.fold
+import ly.mahd.app.ui.components.grown
+import ly.mahd.app.ui.components.rememberFirstTime
+import ly.mahd.app.ui.components.unfold
+import ly.mahd.app.ui.components.wholeLines
 import ly.mahd.app.ui.profileName
 import ly.mahd.app.ui.theme.AppMotion
-import ly.mahd.app.ui.theme.LocalStatusColors
-import ly.mahd.app.ui.theme.LocalSurfaces
-import ly.mahd.app.ui.theme.domainAccent
+import ly.mahd.app.ui.theme.LocalNotebook
+import ly.mahd.app.ui.theme.NotebookType
+import ly.mahd.app.ui.theme.domainPencil
 import ly.mahd.app.util.Format
 import ly.mahd.app.util.ShareCard
 
 /** How long a skill answered "yes" stays where it was, for its little firework, before gliding down. */
 private const val CELEBRATION_MS = 1000L
-
-/**
- * The skills tab: the skills, and growth (weight, length, head) as its second part. Which part is shown lives in the
- * route ([Routes.GROWTH] opens the growth part), so Home's growth row and screen rotation keep it.
- */
-@Composable
-fun SkillsAndGrowth(app: MahdApp, profile: Profile, nav: Navigator, growth: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxSize()) {
-        ConnectedChoice(
-            options = listOf(stringResource(R.string.tab_milestones), stringResource(R.string.tab_growth)),
-            selected = if (growth) 1 else 0,
-            onSelect = { nav.selectTab(if (it == 1) Routes.GROWTH else Routes.MILESTONES) },
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
-            height = 44.dp,
-            // Each part in its own area colour: skills gold, growth teal.
-            selectedColors = { i -> if (i == 0) colors.tertiary to colors.onTertiary else colors.secondary to colors.onSecondary },
-        )
-        // The two parts slide like neighbours: growth lies after the skills.
-        AnimatedContent(
-            targetState = growth,
-            modifier = Modifier.weight(1f),
-            transitionSpec = { sharedAxisX(forward = targetState) },
-            label = "skills-growth",
-        ) { showGrowth ->
-            Box(Modifier.fillMaxSize()) {
-                if (showGrowth) GrowthScreen(app, profile) else MilestonesScreen(app, profile)
-            }
-        }
-    }
-}
 
 /**
  * Milestones (1 month to 4 years). Only the skills of the ages the child has reached are shown; the mother answers
@@ -184,182 +162,172 @@ fun MilestonesScreen(app: MahdApp, profile: Profile) {
         lastDoneIds[0] = doneIds
     }
 
-    LazyColumn(
-        Modifier.fillMaxSize(),
+    val book = LocalNotebook.current
+    val done = entries.count { shown[it.item.id] == MilestoneAnswer.YES }
+    val firstTime = rememberFirstTime("skills:${profile.id}")
+    NotebookList(
         state = listState,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        artHeight = MOON_ART,
+        art = {
+            val count = stringResource(R.string.count_of_total, done.toString(), entries.size.toString())
+            MoonArt(
+                share = done / entries.size.toFloat(),
+                pencil = book.gold,
+                description = "${stringResource(R.string.tab_milestones)}: $count",
+                heading = count,
+                firstTime = firstTime,
+                note = stringResource(R.string.milestones_up_to, currentGroup.title),
+            )
+        },
     ) {
         item(key = "header") {
-            Column(Modifier.padding(horizontal = 8.dp).padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.milestones_up_to, currentGroup.title), style = MaterialTheme.typography.headlineMedium)
-                if (corrected) Text(stringResource(R.string.milestones_corrected_note), style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    stringResource(R.string.milestones_intro),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            Column {
+                Written(stringResource(R.string.milestones_intro))
+                if (corrected) Written(stringResource(R.string.milestones_corrected_note), style = NotebookType.small)
                 nextGroup?.let { next ->
-                    Text(
-                        stringResource(
-                            R.string.milestones_next_list,
-                            next.title,
-                            Format.days(res, MilestoneFocus.daysUntil(next, months)),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Written(
+                        stringResource(R.string.milestones_next_list, next.title, Format.days(res, MilestoneFocus.daysUntil(next, months))),
+                        style = NotebookType.small,
                     )
                 }
+                if (!content.reviewed) Remark(stringResource(R.string.draft_notice))
+                BlankLine()
+                DomainMoons(content.domains, entries, shown)
             }
         }
-        item(key = "moons") { DomainMoons(content.domains, entries, answers, Modifier.padding(bottom = 14.dp)) }
-        if (!content.reviewed) item(key = "draft") { DraftNotice(modifier = Modifier.padding(bottom = 14.dp)) }
 
-        sectionTitle("focus-title", res.getString(R.string.milestones_focus_title), lists.focus.size)
+        item(key = "focus-title") { CountedTitle(stringResource(R.string.milestones_focus_title), lists.focus.size, Modifier.animateItem()) }
         if (lists.focus.isEmpty()) {
-            item(key = "all-done") {
-                AppCard(Modifier.animateItem(), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                    Text(stringResource(R.string.milestones_all_done), style = MaterialTheme.typography.titleMedium)
-                }
-            }
+            item(key = "all-done") { Written(stringResource(R.string.milestones_all_done), Modifier.animateItem(), style = NotebookType.entry) }
         }
-        skillRows(lists.focus, currentGroup, shown, ::answer)
+        items(lists.focus, key = { it.item.id }) { e ->
+            SkillQuestion(e, showAge = e.group.id != currentGroup.id, answer = shown[e.item.id], gliding()) { answer(e.item.id, it) }
+        }
 
         if (lists.done.isNotEmpty()) {
-            sectionTitle("done-title", res.getString(R.string.milestones_done_title), lists.done.size)
+            item(key = "done-title") { CountedTitle(stringResource(R.string.milestones_done_title), lists.done.size, Modifier.animateItem()) }
             // Earlier ages may have been counted as done when the child was added: say they can be changed.
             if (lists.done.any { it.group.id != currentGroup.id }) {
                 item(key = "done-hint") {
-                    Text(
-                        stringResource(R.string.milestones_done_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp).animateItem(),
-                    )
+                    Written(stringResource(R.string.milestones_done_hint), Modifier.animateItem(), style = NotebookType.small)
                 }
             }
-            skillRows(lists.done, currentGroup, shown, ::answer)
+            items(lists.done, key = { it.item.id }) { e ->
+                MasteredSkill(e, showAge = e.group.id != currentGroup.id, answer = shown[e.item.id], gliding()) { answer(e.item.id, it) }
+            }
         }
 
         if (yesNow.isNotEmpty()) {
             item(key = "share") {
-                ExpressiveButton(
-                    tonal = true,
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp).animateItem(),
-                    onClick = {
-                        scope.launch {
-                            runOrToast(context, R.string.share_failed) {
-                                val card = ShareCard.Content(
-                                    appName = appName,
-                                    tagline = tagline,
-                                    title = shareTitle,
-                                    subtitle = "${Format.age(res, ChildAge.period(birth, today))} · ${currentGroup.title}",
-                                    achievements = yesNow.map { it.text },
-                                    countLine = res.getString(
-                                        R.string.milestones_progress,
-                                        yesNow.size.toString(),
-                                        currentGroup.items.size.toString(),
-                                    ),
-                                    footer = footer,
-                                )
-                                val bitmap = withContext(Dispatchers.Default) { ShareCard.render(card) }
-                                ShareCard.share(context, bitmap, chooserTitle)
+                Column(Modifier.animateItem()) {
+                    BlankLine()
+                    WideButton(
+                        stringResource(R.string.share_achievements),
+                        color = book.gold.text,
+                        onClick = {
+                            scope.launch {
+                                runOrToast(context, R.string.share_failed) {
+                                    val card = ShareCard.Content(
+                                        appName = appName,
+                                        tagline = tagline,
+                                        title = shareTitle,
+                                        subtitle = "${Format.age(res, ChildAge.period(birth, today))} · ${currentGroup.title}",
+                                        achievements = yesNow.map { it.text },
+                                        countLine = res.getString(
+                                            R.string.milestones_progress,
+                                            yesNow.size.toString(),
+                                            currentGroup.items.size.toString(),
+                                        ),
+                                        footer = footer,
+                                    )
+                                    val bitmap = withContext(Dispatchers.Default) { ShareCard.render(context, card) }
+                                    ShareCard.share(context, bitmap, chooserTitle)
+                                }
                             }
-                        }
-                    },
-                ) { Text(stringResource(R.string.share_achievements)) }
+                        },
+                    )
+                }
             }
         }
         if (anyNotYet) {
             item(key = "doctor") {
-                WarningCard(
-                    title = stringResource(R.string.milestones_talk_to_doctor_title),
-                    modifier = Modifier.padding(top = 16.dp).animateItem(),
-                ) {
-                    Text(stringResource(R.string.milestones_talk_to_doctor), style = MaterialTheme.typography.bodyLarge)
+                Column(Modifier.animateItem()) {
+                    BlankLine()
+                    Warning(stringResource(R.string.milestones_talk_to_doctor_title)) { Written(stringResource(R.string.milestones_talk_to_doctor)) }
                 }
             }
         }
         val tips = currentGroup.tipsFor(parent)
-        if (tips.isNotEmpty()) {
-            item(key = "tips") { TipsCard(tips, Modifier.padding(top = 16.dp).animateItem()) }
-        }
+        if (tips.isNotEmpty()) item(key = "tips") { Tips(tips, Modifier.animateItem()) }
         item(key = "warnings") {
-            AppCard(Modifier.padding(top = 16.dp).animateItem()) {
-                Text(stringResource(R.string.milestones_warnings_title), style = MaterialTheme.typography.titleLarge)
-                BulletList(content.warnings, bullet = MaterialTheme.colorScheme.error)
+            Column(Modifier.animateItem()) {
+                BlankLine()
+                Warning(stringResource(R.string.milestones_warnings_title)) { Points(content.warnings, book.red) }
             }
         }
         item(key = "source") {
-            Text(
-                stringResource(R.string.milestones_source),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 16.dp).animateItem(),
-            )
+            Column(Modifier.animateItem()) {
+                BlankLine()
+                Remark(stringResource(R.string.milestones_source))
+            }
         }
     }
 }
 
-/** A section's name and how many skills it holds; the count rolls as skills move between the sections. */
-private fun LazyListScope.sectionTitle(key: String, title: String, count: Int) {
-    item(key = key) {
-        val style = MaterialTheme.typography.titleSmall
-        val color = MaterialTheme.colorScheme.onSurfaceVariant
-        Row(
-            Modifier.animateItem().padding(start = 8.dp, end = 8.dp, top = 16.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(title, style = style, color = color)
-            Text("·", style = style, color = color)
-            RollingText(count.toString(), style = style, color = color)
-        }
-    }
-}
+/** A skill glides to its new place when an answer moves it. */
+private fun LazyItemScope.gliding(): Modifier = Modifier.animateItem(
+    fadeInSpec = AppMotion.defaultEffects(),
+    placementSpec = AppMotion.slowSpatial(),
+    fadeOutSpec = AppMotion.defaultEffects(),
+)
 
-/**
- * The skills of one section, as one grouped list whose rows glide to their new place when an answer moves them.
- * Each row is its own list item (so it can move), and takes the group's outer corners when it is first or last.
- */
-private fun LazyListScope.skillRows(
-    rows: List<MilestoneFocus.Entry>,
-    currentGroup: MilestoneGroup,
-    answers: Map<String, MilestoneAnswer>,
-    onAnswer: (String, MilestoneAnswer?) -> Unit,
-) {
-    itemsIndexed(rows, key = { _, e -> e.item.id }) { i, e ->
-        MilestoneRow(
-            entry = e,
-            showAge = e.group.id != currentGroup.id,
-            answer = answers[e.item.id],
-            shape = groupRowShape(i, rows.size),
-            modifier = Modifier.animateItem(
-                fadeInSpec = AppMotion.defaultEffects(),
-                placementSpec = AppMotion.slowSpatial(),
-                fadeOutSpec = AppMotion.defaultEffects(),
-            ),
-            onAnswer = { onAnswer(e.item.id, it) },
-        )
-    }
-}
-
-/**
- * One skill, and "yes / not yet / making progress" as a connected button group. Tapping the chosen answer clears it.
- * "Yes" sets off a small firework from the button itself.
- */
+/** A section's name and how many skills it holds. */
 @Composable
-private fun MilestoneRow(
+private fun CountedTitle(title: String, count: Int, modifier: Modifier) =
+    Column(modifier) { SectionTitle("$title · $count", pencil = LocalNotebook.current.gold) }
+
+/** The answers in the order shown, from "does it" to "not yet". */
+private val ANSWERS = listOf(MilestoneAnswer.YES, MilestoneAnswer.PROGRESS, MilestoneAnswer.NOT_YET)
+
+/** A skill's moon: full when the child does it, half when on the way, empty before. */
+private fun phaseOf(answer: MilestoneAnswer?): Float = when (answer) {
+    MilestoneAnswer.YES -> MoonSky.FULL
+    MilestoneAnswer.PROGRESS -> MoonSky.phaseFor(0.5f)
+    else -> 0f
+}
+
+@Composable
+private fun SkillMoon(answer: MilestoneAnswer?) {
+    val phase by animateFloatAsState(phaseOf(answer), tween(600), label = "skill")
+    SmallMoon(phase, LocalNotebook.current.gold)
+}
+
+/** "Yes / trying / not yet" as framed answers. Tapping the chosen one clears it. */
+@Composable
+private fun SkillAnswers(answer: MilestoneAnswer?, onYesPlaced: (LayoutCoordinates) -> Unit = {}, onAnswer: (MilestoneAnswer?) -> Unit) {
+    val book = LocalNotebook.current
+    PenChoice(
+        options = listOf(
+            stringResource(R.string.answer_yes),
+            stringResource(R.string.answer_progress),
+            stringResource(R.string.answer_not_yet),
+        ),
+        selected = answer?.let { ANSWERS.indexOf(it) },
+        onSelect = { i -> onAnswer(ANSWERS[i].takeIf { it != answer }) },
+        pencilOf = { i -> if (ANSWERS[i] == MilestoneAnswer.NOT_YET) book.sun else book.gold },
+        optionModifier = { i -> if (i == 0) Modifier.onGloballyPositioned(onYesPlaced) else Modifier },
+    )
+}
+
+/** One skill to watch now, with its moon in the margin and the answers under it. "Yes" sets off a small firework. */
+@Composable
+private fun SkillQuestion(
     entry: MilestoneFocus.Entry,
     showAge: Boolean,
     answer: MilestoneAnswer?,
-    shape: RoundedCornerShape,
     modifier: Modifier,
     onAnswer: (MilestoneAnswer?) -> Unit,
 ) {
-    val order = listOf(MilestoneAnswer.YES, MilestoneAnswer.NOT_YET, MilestoneAnswer.PROGRESS)
-    val status = LocalStatusColors.current
-    val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
     var bursts by remember { mutableIntStateOf(0) }
     // Where the row and its "yes" button are, so the sparks start from the button (plain holders, not state).
@@ -367,47 +335,20 @@ private fun MilestoneRow(
     val yesAt = remember { arrayOfNulls<LayoutCoordinates>(1) }
 
     Box(modifier.onGloballyPositioned { rowAt[0] = it }) {
-        GroupRow(spacing = 12.dp, shape = shape) {
-            Column {
-                if (showAge) {
-                    Text(
-                        stringResource(R.string.milestones_from_age, entry.group.title),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.onSurfaceVariant,
-                    )
-                }
-                Text(entry.item.text, style = MaterialTheme.typography.bodyLarge)
+        Column {
+            // No empty moon before an answer: it would look like something to tick.
+            MarginEntry(mark = { if (answer != null) SkillMoon(answer) }) {
+                Written(entry.item.text, style = NotebookType.entry)
+                if (showAge) Written(stringResource(R.string.milestones_from_age, entry.group.title), style = NotebookType.small)
             }
-            ConnectedChoice(
-                options = listOf(
-                    stringResource(R.string.answer_yes),
-                    stringResource(R.string.answer_not_yet),
-                    stringResource(R.string.answer_progress),
-                ),
-                selected = answer?.let { order.indexOf(it) },
-                onSelect = { i ->
-                    val picked = order[i]
-                    if (picked == answer) {
-                        onAnswer(null)
-                    } else {
-                        if (picked == MilestoneAnswer.YES) {
-                            bursts++
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        }
-                        onAnswer(picked)
-                    }
-                },
-                height = 44.dp,
-                unselectedColor = LocalSurfaces.current.inset,
-                selectedColors = { i ->
-                    when (order[i]) {
-                        MilestoneAnswer.YES -> status.good to status.onGood
-                        MilestoneAnswer.NOT_YET -> colors.inverseSurface to colors.inverseOnSurface
-                        MilestoneAnswer.PROGRESS -> colors.tertiaryContainer to colors.onTertiaryContainer
-                    }
-                },
-                segmentModifier = { i -> if (i == 0) Modifier.onGloballyPositioned { yesAt[0] = it } else Modifier },
-            )
+            SkillAnswers(answer, onYesPlaced = { yesAt[0] = it }) { picked ->
+                if (picked == MilestoneAnswer.YES) {
+                    bursts++
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                }
+                onAnswer(picked)
+            }
+            BlankLine()
         }
         SparkBurst(
             trigger = bursts,
@@ -425,44 +366,73 @@ private fun MilestoneRow(
     }
 }
 
-/** One moon per area of development (social, language, thinking, movement), over every skill shown. */
+/** A skill the child has: one frame with its full moon; tapping it unfolds the answers, to change them. */
 @Composable
-private fun DomainMoons(
-    domains: List<MilestoneDomain>,
-    entries: List<MilestoneFocus.Entry>,
-    answers: Map<String, MilestoneAnswer>,
-    modifier: Modifier = Modifier,
+private fun MasteredSkill(
+    entry: MilestoneFocus.Entry,
+    showAge: Boolean,
+    answer: MilestoneAnswer?,
+    modifier: Modifier,
+    onAnswer: (MilestoneAnswer?) -> Unit,
 ) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        domains.forEach { d ->
-            val items = entries.filter { it.item.domain == d.id }
-            if (items.isNotEmpty()) {
-                val yes = items.count { answers[it.item.id] == MilestoneAnswer.YES }
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    MoonPhase(yes / items.size.toFloat(), size = 52.dp, lit = domainAccent(d.id))
-                    RollingText(
-                        stringResource(R.string.count_of_total, yes.toString(), items.size.toString()),
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                    Text(
-                        d.title,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                    )
-                }
+    var open by rememberSaveable(entry.item.id) { mutableStateOf(false) }
+    Column(modifier) {
+        FramedEntry(
+            entry.item.text,
+            onClick = { open = !open },
+            hint = if (showAge) stringResource(R.string.milestones_from_age, entry.group.title) else null,
+            end = EntryEnd.Fold(open),
+            clickLabel = stringResource(R.string.action_change),
+            state = stringResource(R.string.answer_yes),
+            mark = { SkillMoon(answer) },
+        )
+        AnimatedVisibility(open, enter = unfold(), exit = fold()) {
+            Column {
+                SkillAnswers(answer, onAnswer = onAnswer)
+                BlankLine()
+            }
+        }
+    }
+}
+
+/** One moon per area of development (social, language, thinking, movement), over every skill shown, each in its pencil. */
+@Composable
+private fun DomainMoons(domains: List<MilestoneDomain>, entries: List<MilestoneFocus.Entry>, answers: Map<String, MilestoneAnswer>) {
+    val shown = domains.mapNotNull { d -> entries.filter { it.item.domain == d.id }.takeIf { it.isNotEmpty() }?.let { d to it } }
+    // Plain paper behind, so the words do not cross the ruled lines.
+    Row(Modifier.fillMaxWidth().background(LocalNotebook.current.paper).wholeLines().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        shown.forEach { (domain, items) ->
+            val yes = items.count { answers[it.item.id] == MilestoneAnswer.YES }
+            val pencil = domainPencil(domain.id)
+            val phase by animateFloatAsState(MoonSky.phaseFor(yes / items.size.toFloat()), tween(600), label = "domain")
+            Column(
+                Modifier.weight(1f).padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                SmallMoon(phase, pencil, size = 48.dp)
+                Text(
+                    stringResource(R.string.count_of_total, yes.toString(), items.size.toString()),
+                    Modifier.padding(top = 4.dp),
+                    color = pencil.text,
+                    style = NotebookType.label.grown(max = 1f),
+                    maxLines = 1,
+                )
+                Text(
+                    domain.title,
+                    style = NotebookType.hint.copy(fontSize = 15.sp, lineHeight = 22.sp).grown(max = 1.15f),
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun TipsCard(tips: List<String>, modifier: Modifier = Modifier) {
-    AppCard(modifier) {
-        Text(stringResource(R.string.milestones_tips_title), style = MaterialTheme.typography.titleLarge)
-        BulletList(tips, bullet = MaterialTheme.colorScheme.tertiary)
+private fun Tips(tips: List<String>, modifier: Modifier = Modifier) {
+    val gold = LocalNotebook.current.gold
+    Column(modifier) {
+        SectionTitle(stringResource(R.string.milestones_tips_title), pencil = gold)
+        Points(tips, gold.text)
     }
 }
 
@@ -470,30 +440,26 @@ private fun TipsCard(tips: List<String>, modifier: Modifier = Modifier) {
 @Composable
 private fun FirstListCountdown(first: MilestoneGroup, months: Double, corrected: Boolean, reviewed: Boolean) {
     val res = LocalContext.current.resources
-    val parent = LocalParent.current
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+    val gold = LocalNotebook.current.gold
+    val firstTime = rememberFirstTime("first-list")
+    val title = stringResource(R.string.milestones_first_list_title, first.title)
+    val days = Format.days(res, MilestoneFocus.daysUntil(first, months))
+    NotebookPage(
+        artHeight = MOON_ART,
+        art = {
+            MoonArt(
+                share = (months / first.months).toFloat(),
+                pencil = gold,
+                description = title,
+                heading = days,
+                firstTime = firstTime,
+                note = title,
+            )
+        },
     ) {
-        item {
-            Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MoonPhase((months / first.months).toFloat(), size = 64.dp, lit = MaterialTheme.colorScheme.tertiary)
-                Text(
-                    stringResource(R.string.milestones_first_list_title, first.title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                Text(
-                    stringResource(R.string.milestones_first_list_in, Format.days(res, MilestoneFocus.daysUntil(first, months))),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (corrected) Text(stringResource(R.string.milestones_corrected_note), style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        val tips = first.tipsFor(parent)
-        if (tips.isNotEmpty()) item { TipsCard(tips) }
-        if (!reviewed) item { DraftNotice() }
+        Written(stringResource(R.string.milestones_first_list_in, days), style = NotebookType.entry)
+        if (corrected) Written(stringResource(R.string.milestones_corrected_note), style = NotebookType.small)
+        Tips(first.tipsFor(LocalParent.current).ifEmpty { return@NotebookPage })
+        if (!reviewed) Remark(stringResource(R.string.draft_notice))
     }
 }

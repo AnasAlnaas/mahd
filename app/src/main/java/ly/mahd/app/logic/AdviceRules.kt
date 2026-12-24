@@ -49,6 +49,9 @@ object AdviceRules {
     /** The occasional notification goes out on these days (twice a week), and on the first day of Ramadan and of each Eid. */
     val NOTIFICATION_DAYS = setOf(DayOfWeek.TUESDAY, DayOfWeek.FRIDAY)
 
+    /** The weekly science fact goes out on this day, away from the verses and hadith. */
+    val FACT_DAY = DayOfWeek.SUNDAY
+
     /** A seasonal or family item comes back at most once in this many days. */
     private const val CONTEXT_REPEAT_DAYS = 14
 

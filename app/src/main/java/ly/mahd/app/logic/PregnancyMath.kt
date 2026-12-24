@@ -8,6 +8,7 @@ object PregnancyMath {
     const val TERM_DAYS = 280
     const val TERM_WEEKS = 40
 
+
     fun dueDateFromLastPeriod(lastPeriod: LocalDate): LocalDate = lastPeriod.plusDays(TERM_DAYS.toLong())
 
     fun lastPeriodFromDueDate(dueDate: LocalDate): LocalDate = dueDate.minusDays(TERM_DAYS.toLong())

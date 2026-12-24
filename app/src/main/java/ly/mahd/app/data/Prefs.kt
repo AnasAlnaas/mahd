@@ -45,6 +45,24 @@ class Prefs(context: Context) {
         _adviceNotifications.value = enabled
     }
 
+    /** The gentle notifications about a child's or a pregnancy's moments (see logic.MomentRules); part of the reminders. */
+    private val _momentNotifications = MutableStateFlow(sp.getBoolean(KEY_MOMENT_NOTIFICATIONS, true))
+    val momentNotifications: StateFlow<Boolean> = _momentNotifications.asStateFlow()
+
+    fun setMomentNotifications(enabled: Boolean) {
+        sp.edit { putBoolean(KEY_MOMENT_NOTIFICATIONS, enabled) }
+        _momentNotifications.value = enabled
+    }
+
+    /** The weekly notification with a science fact; part of the reminders. */
+    private val _factNotifications = MutableStateFlow(sp.getBoolean(KEY_FACT_NOTIFICATIONS, true))
+    val factNotifications: StateFlow<Boolean> = _factNotifications.asStateFlow()
+
+    fun setFactNotifications(enabled: Boolean) {
+        sp.edit { putBoolean(KEY_FACT_NOTIFICATIONS, enabled) }
+        _factNotifications.value = enabled
+    }
+
     /** Who uses the app on this phone: the mother or the father. Null until chosen (asked on first open). */
     private val _parent = MutableStateFlow(Parent.fromCode(sp.getString(KEY_PARENT, null)))
     val parent: StateFlow<Parent?> = _parent.asStateFlow()
@@ -152,6 +170,8 @@ class Prefs(context: Context) {
         private const val KEY_DISCLAIMER = "disclaimer_accepted"
         private const val KEY_REMINDERS = "reminders_enabled"
         private const val KEY_ADVICE_NOTIFICATIONS = "advice_notifications"
+        private const val KEY_MOMENT_NOTIFICATIONS = "moment_notifications"
+        private const val KEY_FACT_NOTIFICATIONS = "fact_notifications"
         private const val KEY_THEME = "theme_mode"
         private const val KEY_HIJRI_OFFSET = "hijri_offset"
         private const val BAG_PREFIX = "bag_"

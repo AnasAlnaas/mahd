@@ -115,7 +115,7 @@ Libyan vaccine schedule or Libyan dialect. Plan: MVP first, add features over ti
   otherwise contextual items come up on spaced days (none repeats within 14 days); the card label says why
   ("معلومة علمية · في الصيف"). Advice notifications also go out on 1 Ramadan and the first day of each Eid with a
   greeting title. Vaccine reminders add a line when the due day is a public holiday (centre may be closed) or in Ramadan. Owner chose "sources only, no draft
-  note" in the UI — the reflections should still be read by a qualified person before release. Ornate brackets ﴿ ﴾ are drawn in the system font (Readex lacks them).
+  note" in the UI — the reflections should still be read by a qualified person before release. Ornate brackets ﴿ ﴾ come from Noto Naskh.
 - Mother or father (owner's request, 2026-10-09): asked on first open (`ParentChoiceScreen`, before onboarding; also once
   for existing installs), changeable in Settings (`Prefs.parent`, `LocalParent`). Father = blue palette (`FatherLight/Dark`
   in Theme.kt; teal/gold/health colours unchanged) and masculine text. Text swap without touching screens: every string
@@ -134,9 +134,7 @@ Libyan vaccine schedule or Libyan dialect. Plan: MVP first, add features over ti
   would otherwise follow the moved key). A 1-month list (AAP, not CDC) is first; before 1 month the tab and Home show a
   countdown moon instead of skills.
 - Owner's edits (2026-10-15): Home shows the child's age in days on a smaller line under the age (from 1 month on).
-  Growth is no longer a tab of its own: skills and growth share one tab (`SkillsAndGrowth`, a ConnectedChoice
-  المهارات / النمو; `Routes.GROWTH` opens it on its growth part). The bottom bar names that tab "النمو" with the growth
-  chart icon (owner, 2026-10-16). Adding a child older than the first list
+  (Skills and growth shared one tab until the notebook design gave each its own again.) Adding a child older than the first list
   saves "yes" for every skill of the earlier ages (`MilestoneFocus.presumedDone`, `Repository.addChild`), so only the
   newest list is empty; a note under "أتقنها" says any answer can be changed.
 - Mother's exercises (owner's request, 2026-10-15): `exercises.json` (DRAFT, reviewed false) holds the owner's 17
@@ -194,36 +192,74 @@ content updates, web version, clinic directory.
 `gradlew assembleDebug` and `gradlew testDebugUnitTest`. Needs JDK 17+ (Android Studio's bundled
 JBR works). Keep the project outside OneDrive.
 
-## Visual language ("Moon phases", Material 3 Expressive — read `DIRECTION.md` before any UI work)
-- `DIRECTION.md` holds the palette, type, shapes, motion and the **banned list** (no emoji in UI chrome, no coloured
-  card-edge bars, no stat-tile rows, no progress rings, no letter-spacing). Owner chose this direction (2026-10-08).
-- Font: Readex Pro, one variable file `res/font/readex_pro.ttf` (OFL; licence in `assets/licenses/`). If it ever
-  misbehaves, the owner's fallback is IBM Plex Sans Arabic.
-- Signature: `MoonPhase` (components/Moon.kt) for every progress (vaccines, milestone areas, pregnancy, empty states);
-  `TrimesterMoons` for the pregnancy (the launcher icon's three moons).
-- Containers: `ListGroup` + `GroupRow`/`GroupItem` (Android 16 grouped list: 24dp outer, 6dp inner corners, 2dp gaps);
-  `AppCard` for a single block; `FeaturedCard`/`WarningCard` for the few things that must stand out.
-- Controls: `ExpressiveButton` (pill that squashes when pressed), `ConnectedChoice` (connected button group),
-  `AppFilterChip`. Bottom bar = `ShortNavigationBar`; sub-screens use a collapsing `MediumTopAppBar`.
+## The notebook (owner's choice, 2026-12-23; `DIRECTION.md` — read it before any UI work)
+Every page is a page of the notebook (finished 2026-12-24). The Material look, Readex Pro and `MoonPhase` are gone.
+- **What can be tapped has a pen line around it; what has no line is for reading** (owner, 2026-12-24: a page without
+  borders misled people). Never frame reading text, never draw an empty circle beside something that cannot be ticked.
+  Frames have NO fill: the ruled paper shows through them (owner, 2026-12-24); only the page's main button is coloured in.
+- Words in a frame stand on the page's own ruled lines (`framedWords` in Pen.kt, `hungOnLines` / `wordsOnLines` in
+  Paper.kt), and a frame's moon stands in the margin. A frame without a mark starts beside the red margin line, never
+  over it (`frameSpace`). On a slip or in a dialog there are no lines, so the words are simply centred.
+- `components/Pen.kt`: `FramedEntry`, `PenButton`, `WideButton`, `ButtonRow`, `PenChoice(s)`, `TickEntry`, `SwitchEntry`,
+  `PenField`, `DateEntry`, `PenIconButton`. `components/Paper.kt`: `NotebookScreen` + `NotebookPage` / `NotebookList`,
+  `Written`, `SectionTitle`, `MarginEntry`, `Points`, `Warning`, `PaperSlip`, `PaperCalendar`, `PaperTabs`.
+  `components/PencilMoon.kt`: `DrawnMoon`, `SmallMoon`. `theme/Notebook.kt`: colours (day/night × mother/father), type,
+  `LINE`. `logic/MoonSky`: the real moon, offline (checked against eclipses in MoonSkyTest).
+- Fonts: Aref Ruqaa (handwriting) and Noto Naskh Arabic (print, verses), OFL, licences in `assets/licenses`. Readex Pro
+  is kept only in `store/src`, for the store banner.
+- Vaccines page: one rose moon for all doses, then an entry per visit. Only the first visit that needs something now opens
+  by itself; two or more late visits bring one button to record all of them.
+- Tabs: child = اليوم / التطعيمات / المهارات / النمو / الفهرس; pregnancy = اليوم / حملي / الفهرس. Photos, foods, exercises,
+  hospital bag, settings, "baby born" and adding a profile are in the index (`IndexScreen`). `Routes.PHOTOS` is still a page
+  of the notebook; back goes to the index.
+- Danger signs are the "الطوارئ" button at the top of every page (replaces Home's card).
+- Pages turn about the spine (`TurningPages` in MahdRoot): earlier pages lie on top (`targetContentZIndex`). The turn is seen
+  from the page's foot (`TransformOrigin(1f, 1f)`), so its foot stays level above the tabs: it must never show under them.
+- A moon is coloured with ONE pencil. The pregnancy's three-coloured moon was rejected (owner, 2026-12-24).
+- Exercise pictures all move: two poses take turns on one still white card; a picture that is alone is bent gently by
+  `components/MovingPicture.kt` (`PICTURE_MOTIONS`, one per picture, following the exercise's steps). A new picture that is
+  not one of two poses needs its own motion (ExercisesTest checks).
+- Humour for the father (owner's request, 2026-12-24): one light handwritten line (`Smile`) under his advice on helping his
+  wife: `smile` in `pregnancy.json` `fatherStages`, `smileFather` in `postpartum.json` stages, `fatherSmile` in
+  `exercises.json`. Never inside danger signs or mood, never at the wife's expense. The owner
+  approved 13 lines (2026-12-24) and turned down two (weeks 21–27, exercises after the birth: no line there now). Show the
+  owner any new or changed line before it goes in.
+- A check-up reminder opens الأربعين: `openFromReminder` accepts `Routes.FROM_REMINDERS` besides the tabs.
+
+## Notifications (owner's request, 2026-12-24)
+- Every notification is a page of the notebook (`reminders/NotebookNote.kt`): paper, red margin line, one pencil moon, a
+  handwritten title, print on the ruled lines. It is a PICTURE, because a notification's layout cannot use the app's fonts:
+  `page` (open, about 290dp wide on a phone; a long hadith is written smaller, never cut) and `strip` (closed, 48dp) in `DecoratedCustomViewStyle`. The plain title and text are always set too
+  (screen readers, watches), and are what shows if the drawing fails. It follows the app's day/night and mother/father.
+- The moon means something: rose = share of vaccine doses / weeks of 40, violet = the mother (الأربعين, bag), teal =
+  measurements, foods, facts, gold = age and skills, or tonight's real moon beside a verse or hadith.
+- Gentle moments (`logic/MomentRules`): forty days, a new list of skills, first foods at 6 months (not for a premature
+  baby), a new month of age, hospital bag (weeks 32 and 36, until it is ready), full moon = a photo (only with none in the
+  last 10 days), measurement due. AT MOST ONE A DAY for the whole phone, and none on a day with another notification
+  unless it is its last chance (each waits up to 5 days). Every sentence avoids a verb that agrees with the child.
+- A science fact comes on Sundays (`AdviceRules.FACT_DAY`), only while `science_facts.json` is reviewed.
+- Settings: a switch each for the moments and the fact (`Prefs.momentNotifications`, `factNotifications`), under the main
+  one. Phone settings: channels `reminders`, `moments`, `advice`. No reminder for the exercise program (owner's decision).
+
+## Wording (owner, 2026-12-24)
+No expressions Muslims here do not use: "باي باي" → "مع السلامة", "بيك بو" → "لعبة الاختباء", "برافو" → "ما شاء الله",
+songs → أناشيد, and "عيد" only for the two Eids. `WordingTest` lists the words and fails if one comes back; add to it
+when the owner objects to another.
+
+## Other UI notes
 - Light/dark: Settings → المظهر offers تلقائي (follow the phone, default) / فاتح / داكن (`Prefs.themeMode`). MainActivity
-  applies it to `MahdTheme(dark)`, the system-bar icons (`enableEdgeToEdge` with `SystemBarStyle.auto { dark }`) and the
-  window background, so never call `isSystemInDarkTheme()` elsewhere — read the theme instead.
-- Area colours: vaccines = rose (`primary`), growth = teal (`secondary`), milestones = gold (`tertiary`): used for moons
-  and little else. Milestone domains use `domainAccent(id)`. Extra surface roles live in `LocalSurfaces`.
+  applies it to the theme, the system-bar icons and the window background, so never call `isSystemInDarkTheme()`
+  elsewhere — read the theme instead.
 - material3 1.4 keeps `MaterialExpressiveTheme`/`MotionScheme` internal, so the expressive springs are copied in
   `AppMotion` (Theme.kt). Swap to the official API when material3 1.5 is stable (not before: no beta libraries).
 - Motion (owner asked for a smoother, more animated app, 2026-10-22; rules in DIRECTION.md "Motion"): helpers live in
-  `components/Motion.kt` (openScreen/closeScreen, fadeThrough, sharedAxisX, fadeAndResize, unfold/fold, RollingText,
-  rememberPressMorph, pressScale, staggerIn, FadeInImage). `MainNav` drives screens with a `SeekableTransitionState` +
+  `components/Motion.kt` (openScreen, closeScreen, sharedAxisX, fadeAndResize, unfold, fold, RollingText, pressScale, FadeInImage). `MainNav` drives screens with a `SeekableTransitionState` +
   `PredictiveBackHandler` (manifest: `enableOnBackInvokedCallback`); all tabs are one screen (`TABS_KEY`), so a `Screen`
   equals another by key only. Screens stay composed while they slide out or peek during a back swipe, so anything that
   navigates by itself must run only for the screen shown (`active` / `redirect` in MahdRoot). A `SaveableStateHolder`
   keeps open screens' state (the tabs' scroll) and forgets closed ones. Content that leaves through an animation must
   render from the state it was given (`AnimatedContent { shown -> }`), never from the new value. The onboarding forms
   pass `onSaved = {}`: MahdRoot crossfades to the main screens by itself.
-- Tab icons are hand-drawn line icons (1.8 stroke, round caps): home = crescent, vaccines = syringe, growth = chart
-  (the النمو tab), photos = frame, pregnancy = heart; `ic_milestones` (building blocks) is no longer on the bar.
-- Vaccines screen is a timeline: finished visits and all future visits except the next one fold into one quiet line.
 - Growth chart labels its curves (+3 … −3, with a left-to-right mark so the sign stays in front in Arabic),
   tags the latest value, can zoom to the recent months, and shows a trend line (`GrowthMath.trend`).
 - Milestone "share" draws a PNG with Android Canvas (`util/ShareCard.kt`); text goes through `StaticLayout` for correct Arabic.

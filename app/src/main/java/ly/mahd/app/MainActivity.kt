@@ -26,7 +26,7 @@ import ly.mahd.app.reminders.ReminderScheduler
 import ly.mahd.app.ui.MahdRoot
 import ly.mahd.app.ui.OpenRequest
 import ly.mahd.app.ui.Routes
-import ly.mahd.app.ui.components.ConfirmDialog
+import ly.mahd.app.ui.components.ConfirmSlip
 import ly.mahd.app.ui.components.LocalParent
 import ly.mahd.app.ui.components.LocalResumeCount
 import ly.mahd.app.ui.components.LocalToday
@@ -103,7 +103,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     MahdRoot(app, openRequest.value, onOpenHandled = { openRequest.value = null })
                     if (updates.ready.value) {
-                        ConfirmDialog(
+                        ConfirmSlip(
                             title = stringResource(R.string.update_ready_title),
                             text = stringResource(R.string.update_ready_text),
                             confirmLabel = stringResource(R.string.update_restart),
@@ -149,6 +149,7 @@ class MainActivity : ComponentActivity() {
         if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val profileId = intent.getLongExtra(Notifications.EXTRA_PROFILE_ID, -1L)
         val route = intent.getStringExtra(Notifications.EXTRA_ROUTE)
-        if (profileId >= 0 && route != null && route in Routes.TABS) openRequest.value = OpenRequest(profileId, route)
+        val known = route in Routes.TABS || route in Routes.FROM_REMINDERS
+        if (profileId >= 0 && route != null && known) openRequest.value = OpenRequest(profileId, route)
     }
 }

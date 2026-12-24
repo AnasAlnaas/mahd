@@ -1,28 +1,26 @@
 package ly.mahd.app.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import ly.mahd.app.MahdApp
 import ly.mahd.app.R
 import ly.mahd.app.content.DangerSignSection
 import ly.mahd.app.data.Profile
 import ly.mahd.app.logic.ChildAge
-import ly.mahd.app.ui.components.GroupRow
-import ly.mahd.app.ui.components.ListGroup
-import ly.mahd.app.ui.components.BulletList
-import ly.mahd.app.ui.components.DraftNotice
+import ly.mahd.app.ui.components.BlankLine
 import ly.mahd.app.ui.components.LocalToday
-import ly.mahd.app.ui.components.SubScreen
-import ly.mahd.app.ui.components.WarningCard
+import ly.mahd.app.ui.components.NotebookPage
+import ly.mahd.app.ui.components.NotebookScreen
+import ly.mahd.app.ui.components.Points
+import ly.mahd.app.ui.components.Remark
+import ly.mahd.app.ui.components.Warning
+import ly.mahd.app.ui.components.Written
+import ly.mahd.app.ui.components.wash
+import ly.mahd.app.ui.theme.LocalNotebook
+import ly.mahd.app.ui.theme.NotebookType
 
 /** "Go to the hospital now if…" during the pregnancy — always one tap away. */
 @Composable
@@ -64,35 +62,23 @@ private fun DangerSignsList(
     reviewed: Boolean,
     onBack: () -> Unit,
 ) {
-    SubScreen(title = title, onBack = onBack) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            item {
-                WarningCard(title = stringResource(R.string.danger_signs_intro_title)) {
-                    Text(intro, style = MaterialTheme.typography.bodyLarge)
+    val red = LocalNotebook.current.red
+    NotebookScreen(title, onBack) {
+        NotebookPage {
+            Written(stringResource(R.string.danger_signs_intro_title), style = NotebookType.hand, color = red)
+            Written(intro)
+            sections.forEach { section ->
+                BlankLine()
+                val title = section.title
+                if (title != null) {
+                    Warning(title) { Points(section.signs, red) }
+                } else {
+                    Column(Modifier.fillMaxWidth().wash(red)) { Points(section.signs, red) }
                 }
             }
-            item {
-                ListGroup {
-                    sections.forEach { section ->
-                        GroupRow {
-                            section.title?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
-                            BulletList(section.signs, bullet = MaterialTheme.colorScheme.error)
-                        }
-                    }
-                }
-            }
-            item {
-                Text(
-                    stringResource(R.string.danger_signs_footer),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (!reviewed) item { DraftNotice() }
+            BlankLine()
+            Written(stringResource(R.string.danger_signs_footer), style = NotebookType.entry)
+            if (!reviewed) Remark(stringResource(R.string.draft_notice))
         }
     }
 }

@@ -56,6 +56,17 @@ class FatherTest {
     }
 
     @Test
+    fun theLightWordsUnderHisAdviceAreTheApprovedOnes() {
+        // The owner approved 13 lines (2026-12-24) and turned down two: weeks 21-27 and the exercises after the birth have none.
+        val smiles = content.pregnancy.fatherStages.map { it.smile } + content.postpartum.stages.map { it.smileFather } +
+            listOf(content.exercises.pregnancy, content.exercises.postpartum).map { it.fatherSmile }
+        val written = smiles.filterNotNull()
+        assertEquals("a new line needs the owner's approval", 13, written.size)
+        written.forEach { assertTrue("too long, or not written to him: $it", it.length in 20..120 && "كِ" !in it && "تِ" !in it) }
+        assertEquals("the same joke twice", written.size, written.toSet().size)
+    }
+
+    @Test
     fun everyMilestoneAgeHasFatherTips() {
         content.milestones.groups.forEach { g -> assertTrue("${g.id} has no father tips", g.tipsFather.size >= 2) }
     }

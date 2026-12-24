@@ -4,8 +4,10 @@ import android.graphics.BitmapFactory
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,27 +15,21 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,18 +44,26 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import java.time.LocalDate
+import java.time.format.TextStyle as DateTextStyle
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -67,37 +71,51 @@ import kotlinx.coroutines.withContext
 import ly.mahd.app.MahdApp
 import ly.mahd.app.R
 import ly.mahd.app.content.Exercise
-import ly.mahd.app.content.ExerciseStage
 import ly.mahd.app.content.ExercisesContent
 import ly.mahd.app.data.BirthType
 import ly.mahd.app.data.Parent
 import ly.mahd.app.data.Profile
 import ly.mahd.app.logic.ExerciseRoutine
+import ly.mahd.app.logic.MoonSky
 import ly.mahd.app.logic.PregnancyMath
-import ly.mahd.app.ui.Navigator
-import ly.mahd.app.ui.Routes
-import ly.mahd.app.ui.components.BulletList
-import ly.mahd.app.ui.components.ConnectedChoice
-import ly.mahd.app.ui.components.DraftNotice
+import ly.mahd.app.ui.components.AnswerMoon
+import ly.mahd.app.ui.components.AppIcon
+import ly.mahd.app.ui.components.BlankLine
+import ly.mahd.app.ui.components.EmptyMoon
+import ly.mahd.app.ui.components.EntryEnd
 import ly.mahd.app.ui.components.FadeInImage
-import ly.mahd.app.ui.components.MoonPhase
-import ly.mahd.app.ui.components.RollingText
-import ly.mahd.app.ui.components.SparkBurst
-import ly.mahd.app.ui.components.fadeAndResize
-import ly.mahd.app.ui.components.sharedAxisX
-import ly.mahd.app.ui.theme.AppMotion
-import ly.mahd.app.util.Format
-import java.time.LocalDate
-import java.time.format.TextStyle as DateTextStyle
-import java.util.Locale
-import ly.mahd.app.ui.components.GroupItem
-import ly.mahd.app.ui.components.GroupRow
-import ly.mahd.app.ui.components.ListGroup
+import ly.mahd.app.ui.components.FrameBox
+import ly.mahd.app.ui.components.FramedEntry
 import ly.mahd.app.ui.components.LocalParent
 import ly.mahd.app.ui.components.LocalToday
+import ly.mahd.app.ui.components.MarginEntry
+import ly.mahd.app.ui.components.MoonArt
+import ly.mahd.app.ui.components.MoonPatch
+import ly.mahd.app.ui.components.MovingPicture
+import ly.mahd.app.ui.components.NotebookPage
+import ly.mahd.app.ui.components.NotebookScreen
+import ly.mahd.app.ui.components.PICTURE_MOTIONS
+import ly.mahd.app.ui.components.PenChoice
+import ly.mahd.app.ui.components.Points
+import ly.mahd.app.ui.components.Remark
 import ly.mahd.app.ui.components.SectionTitle
-import ly.mahd.app.ui.components.SubScreen
-import ly.mahd.app.ui.components.WarningCard
+import ly.mahd.app.ui.components.SmallMoon
+import ly.mahd.app.ui.components.Smile
+import ly.mahd.app.ui.components.SparkBurst
+import ly.mahd.app.ui.components.Steps
+import ly.mahd.app.ui.components.Warning
+import ly.mahd.app.ui.components.Written
+import ly.mahd.app.ui.components.fadeAndResize
+import ly.mahd.app.ui.components.fold
+import ly.mahd.app.ui.components.grown
+import ly.mahd.app.ui.components.rememberFirstTime
+import ly.mahd.app.ui.components.sharedAxisX
+import ly.mahd.app.ui.components.unfold
+import ly.mahd.app.ui.components.wholeLines
+import ly.mahd.app.ui.theme.AppMotion
+import ly.mahd.app.ui.theme.LocalNotebook
+import ly.mahd.app.ui.theme.NotebookType
+import ly.mahd.app.util.Format
 
 /** Home shows the exercises row to the mother of a child younger than this (days). */
 const val EXERCISES_UNTIL_DAY = 183
@@ -105,35 +123,14 @@ const val EXERCISES_UNTIL_DAY = 183
 /** Exercise pictures: assets/exercises/<name>.webp (see tools/prepare_exercise_pictures.ps1). */
 private const val PICTURE_DIR = "exercises"
 
-/**
- * Pictures sit on a white panel in both themes: they are drawn on white (the owner's AI pictures keep their white
- * background), so on the light page they blend into the row, and on the dark page they read as one clean card.
- */
+/** Pictures are glued to the page as white cards by day and by night: they are drawn on white. */
 private val PICTURE_PANEL = Color.White
 
-private val PICTURE_SHAPE = RoundedCornerShape(16.dp)
+private val PICTURE_SHAPE = RoundedCornerShape(4.dp)
 
 /** How long each pose holds before the next one (ms), and how long the fade between them takes. */
 private const val POSE_HOLD_MS = 1100L
 private const val POSE_FADE_MS = 450
-
-/**
- * Home's row: the mother's exercises, for the pregnancy or for after the birth. With a daily program, [program] is
- * today's (done, of how many): the row then shows it as a moon.
- */
-@Composable
-fun ExercisesRow(pregnancy: Boolean, nav: Navigator, program: Pair<Int, Int>? = null) {
-    GroupItem(
-        headline = stringResource(R.string.exercises_title),
-        supporting = if (program != null) {
-            stringResource(R.string.routine_home, program.first.toString(), program.second.toString())
-        } else {
-            stringResource(if (pregnancy) R.string.exercises_row_pregnancy else R.string.exercises_row_postpartum)
-        },
-        leading = program?.let { (done, total) -> { MoonPhase(done / total.toFloat(), size = 40.dp) } },
-        onClick = { nav.push(Routes.EXERCISES) },
-    )
-}
 
 /**
  * Exercises for the mother: by trimester in pregnancy (her current one first), and for healing after the birth
@@ -159,22 +156,24 @@ fun ExercisesScreen(app: MahdApp, profile: Profile, onBack: () -> Unit) {
         { DailyProgram(app, profile, routine, ticks, pictures) }
     }
 
-    SubScreen(title = stringResource(R.string.exercises_title), onBack = onBack) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            ConnectedChoice(
+    val violet = LocalNotebook.current.violet
+    NotebookScreen(stringResource(R.string.exercises_title), onBack) {
+        NotebookPage {
+            PenChoice(
                 options = listOf(stringResource(R.string.exercises_part_pregnancy), stringResource(R.string.exercises_part_postpartum)),
                 selected = partIndex,
                 onSelect = { partIndex = it },
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+                pencil = violet,
             )
             // The two parts slide like neighbours: after the birth lies after the pregnancy.
             AnimatedContent(
                 targetState = partIndex,
-                modifier = Modifier.weight(1f),
                 transitionSpec = { sharedAxisX(forward = targetState > initialState) },
                 label = "exercises-part",
             ) { shownIndex ->
-                ExercisesPart(content, afterBirth = shownIndex == 1, type, week, father, pictures, program.takeIf { shownIndex == 0 })
+                Column {
+                    ExercisesPart(content, afterBirth = shownIndex == 1, type, week, father, pictures, program.takeIf { shownIndex == 0 })
+                }
             }
         }
     }
@@ -193,78 +192,47 @@ private fun ExercisesPart(
     program: (@Composable () -> Unit)?,
 ) {
     val part = if (afterBirth) content.postpartum else content.pregnancy
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        if (!content.reviewed) item { DraftNotice() }
-        program?.let { item(key = "program") { it() } }
+    val violet = LocalNotebook.current.violet
+    program?.invoke()
 
-        item { SectionTitle(stringResource(R.string.exercises_intro_title)) }
-        item { ListGroup { GroupRow { BulletList(part.intro) } } }
+    SectionTitle(stringResource(R.string.exercises_intro_title), pencil = violet)
+    Points(part.intro, violet.text)
 
-        if (afterBirth) {
-            item { SectionTitle(stringResource(R.string.exercises_birth_title)) }
-            item {
-                ListGroup {
-                    // Both kinds of birth when the mother has not said which.
-                    if (type != BirthType.CAESAREAN) {
-                        GroupRow(spacing = 8.dp) {
-                            Text(stringResource(R.string.birth_natural_long), style = MaterialTheme.typography.titleMedium)
-                            BulletList(part.natural)
-                        }
-                    }
-                    if (type != BirthType.NATURAL) {
-                        GroupRow(spacing = 8.dp) {
-                            Text(stringResource(R.string.birth_caesarean_long), style = MaterialTheme.typography.titleMedium)
-                            BulletList(part.caesarean)
-                        }
-                    }
-                }
-            }
+    if (afterBirth) {
+        SectionTitle(stringResource(R.string.exercises_birth_title), pencil = violet)
+        // Both kinds of birth when the mother has not said which.
+        if (type != BirthType.CAESAREAN) {
+            Written(stringResource(R.string.birth_natural_long), style = NotebookType.entry)
+            Points(part.natural, violet.text)
         }
-
-        part.stagesFor(if (afterBirth) null else week).forEach { stage ->
-            val now = !afterBirth && week != null && stage.covers(week)
-            item(key = "title_${stage.id}") { StageHeader(stage, now) }
-            item(key = stage.id) {
-                ListGroup {
-                    stage.exercises.forEach { ExerciseRow(it, pictures, showCaesarean = afterBirth && type != BirthType.NATURAL) }
-                }
-            }
-        }
-
-        if (father && part.father.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.exercises_father_title)) }
-            item { ListGroup { GroupRow { BulletList(part.father) } } }
-        }
-
-        item { SectionTitle(stringResource(R.string.exercises_avoid_title)) }
-        item { ListGroup { GroupRow { BulletList(part.avoid) } } }
-
-        item {
-            WarningCard(title = stringResource(R.string.exercises_stop_title)) {
-                BulletList(part.stopSigns, bullet = MaterialTheme.colorScheme.error)
-            }
-        }
-        item {
-            Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(R.string.exercises_source, part.source),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                content.pictureCredit?.let {
-                    Text(
-                        stringResource(R.string.exercises_picture_credit, it),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+        if (type != BirthType.NATURAL) {
+            Written(stringResource(R.string.birth_caesarean_long), style = NotebookType.entry)
+            Points(part.caesarean, violet.text)
         }
     }
+
+    part.stagesFor(if (afterBirth) null else week).forEach { stage ->
+        val now = !afterBirth && week != null && stage.covers(week)
+        SectionTitle(if (now) "${stage.title} · ${stringResource(R.string.exercises_stage_now)}" else stage.title, pencil = violet)
+        Written(stage.about)
+        stage.exercises.forEach { ExerciseEntry(it, pictures, showCaesarean = afterBirth && type != BirthType.NATURAL) }
+    }
+
+    if (father && part.father.isNotEmpty()) {
+        SectionTitle(stringResource(R.string.exercises_father_title), pencil = violet)
+        Points(part.father, violet.text)
+        part.fatherSmile?.let { Smile(it, violet.text) }
+    }
+
+    SectionTitle(stringResource(R.string.exercises_avoid_title), pencil = violet)
+    Points(part.avoid, violet.text)
+
+    BlankLine()
+    Warning(stringResource(R.string.exercises_stop_title)) { Points(part.stopSigns, LocalNotebook.current.red) }
+    BlankLine()
+    if (!content.reviewed) Remark(stringResource(R.string.draft_notice))
+    Remark(stringResource(R.string.exercises_source, part.source))
+    content.pictureCredit?.let { Remark(stringResource(R.string.exercises_picture_credit, it)) }
 }
 
 /**
@@ -284,7 +252,7 @@ private fun DailyProgram(
     val due = profile.dueDate ?: return
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    val colors = MaterialTheme.colorScheme
+    val violet = LocalNotebook.current.violet
     val days = remember(due, today) { ExerciseRoutine.weekDays(due, today) }
     // The day being ticked: today, unless the mother opened an earlier day of the week.
     var chosen by rememberSaveable(today) { mutableStateOf(today.toString()) }
@@ -297,80 +265,61 @@ private fun DailyProgram(
     var bursts by remember { mutableIntStateOf(0) }
     // Goes up with each tick, so the next exercise's pictures are scrolled into view (not when the page just opens).
     var advances by remember { mutableIntStateOf(0) }
-    val moonSize = 56.dp
-    val moonCenter = with(LocalDensity.current) { moonSize.toPx() / 2 }
+    val firstTime = rememberFirstTime("routine:${profile.id}")
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(moonSize)) {
-                MoonPhase(ExerciseRoutine.progress(done, ids), size = moonSize)
-                SparkBurst(bursts, origin = { Offset(moonCenter, moonCenter) }, Modifier.matchParentSize())
-            }
-            Spacer(Modifier.width(16.dp))
-            Column {
-                Text(
-                    if (day == today) stringResource(R.string.routine_title)
-                    else stringResource(R.string.routine_day_title, Format.dayMonth(day)),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                RollingText(
-                    stringResource(R.string.count_of_total, count.toString(), ids.size.toString()),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurfaceVariant,
-                )
-            }
-        }
-        WeekStrip(days, today, day, log, ids) { chosen = it.toString() }
-        ListGroup {
-            routine.forEachIndexed { i, (exercise, dose) ->
-                val isDone = exercise.id in done
-                ProgramStep(
-                    number = i + 1,
-                    exercise = exercise,
-                    dose = dose,
-                    done = isDone,
-                    current = i == current,
-                    locked = i > current,
-                    pictures = pictures,
-                    advances = advances,
-                    // In order: the current exercise is ticked, the one just before it can be opened again.
-                    onClick = when (i) {
-                        current -> ({
-                            scope.launch { app.repository.setExerciseDone(profile.id, day, exercise.id, true) }
-                            advances++
-                            // The last exercise of the day: a small celebration.
-                            if (count + 1 == ids.size) {
-                                bursts++
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            }
-                        })
-                        current - 1 -> ({ scope.launch { app.repository.setExerciseDone(profile.id, day, exercise.id, false) } })
-                        else -> null
-                    },
-                )
-            }
-        }
-        AnimatedContent(targetState = count == ids.size, transitionSpec = { fadeAndResize() }, label = "program-note") { all ->
-            Text(
-                stringResource(if (all) R.string.routine_all_done else R.string.routine_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (all) colors.primary else colors.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 8.dp),
-            )
-        }
-        Text(
-            stringResource(R.string.routine_missed),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 8.dp),
+    MoonPatch {
+        val words = stringResource(R.string.count_of_total, count.toString(), ids.size.toString())
+        val title = if (day == today) stringResource(R.string.routine_title) else stringResource(R.string.routine_day_title, Format.dayMonth(day))
+        MoonArt(
+            share = ExerciseRoutine.progress(done, ids),
+            pencil = violet,
+            description = "$title: $words",
+            heading = words,
+            firstTime = firstTime,
+            note = title,
+            over = { SparkBurst(bursts, origin = { center }, Modifier.matchParentSize()) },
         )
     }
+    WeekStrip(days, today, day, log, ids) { chosen = it.toString() }
+    AnimatedContent(targetState = count == ids.size, transitionSpec = { fadeAndResize() }, label = "program-note") { all ->
+        Written(
+            stringResource(if (all) R.string.routine_all_done else R.string.routine_hint),
+            style = if (all) NotebookType.entry else NotebookType.small,
+            color = if (all) violet.text else LocalNotebook.current.print,
+        )
+    }
+    routine.forEachIndexed { i, (exercise, dose) ->
+        ProgramStep(
+            number = i + 1,
+            exercise = exercise,
+            dose = dose,
+            done = exercise.id in done,
+            current = i == current,
+            pictures = pictures,
+            advances = advances,
+            // In order: the current exercise is ticked, the one just before it can be opened again.
+            onClick = when (i) {
+                current -> ({
+                    scope.launch { app.repository.setExerciseDone(profile.id, day, exercise.id, true) }
+                    advances++
+                    // The last exercise of the day: a small celebration.
+                    if (count + 1 == ids.size) {
+                        bursts++
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    }
+                })
+                current - 1 -> ({ scope.launch { app.repository.setExerciseDone(profile.id, day, exercise.id, false) } })
+                else -> null
+            },
+        )
+    }
+    Remark(stringResource(R.string.routine_missed))
 }
 
 /**
- * One exercise of the daily program. The [current] one opens to show its pictures (two poses take turns, like in the
- * full list) and steps; ticked, they shrink away and the next exercise's pictures rise into place. A [locked] one
- * (later in the order) is quiet and cannot be ticked yet. [onClick] is null when the row does nothing.
+ * One exercise of the daily program. The [current] one is framed, with a word saying what a tap does, and shows its
+ * pictures (two poses take turns, like in the full list) and steps under it; ticked, they shrink away and the next
+ * exercise's rise into place. The one just before can be un-ticked. The others are only written: [onClick] is null.
  */
 @Composable
 private fun ProgramStep(
@@ -379,70 +328,55 @@ private fun ProgramStep(
     dose: String,
     done: Boolean,
     current: Boolean,
-    locked: Boolean,
     pictures: Set<String>,
     advances: Int,
     onClick: (() -> Unit)?,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val titleColor by animateColorAsState(
-        when {
-            current -> colors.onSurface
-            done -> colors.onSurfaceVariant
-            else -> colors.onSurfaceVariant.copy(alpha = 0.6f)
-        },
-        AppMotion.slowEffects(),
-        label = "step",
-    )
-    GroupRow(onClick = onClick, contentPadding = PaddingValues(start = 8.dp, end = 20.dp, top = 6.dp, bottom = 6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // The whole row is the button; the checkbox only shows the state (one target for TalkBack).
-            Checkbox(checked = done, onCheckedChange = null, enabled = !locked, modifier = Modifier.padding(12.dp))
-            Column(Modifier.weight(1f)) {
-                Row {
-                    // The number in its own text, so it stays at the start of the line in Arabic.
-                    Text(
-                        number.toString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (locked) titleColor else colors.primary,
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(exercise.title, style = MaterialTheme.typography.titleMedium, color = titleColor)
-                }
-                Text(dose, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+    val violet = LocalNotebook.current.violet
+    val title = "$number. ${exercise.title}"
+    val state = stringResource(if (done) R.string.status_done else R.string.status_upcoming)
+    if (onClick != null) {
+        FramedEntry(
+            title,
+            onClick,
+            hint = dose,
+            end = EntryEnd.Word(stringResource(if (done) R.string.routine_undo else R.string.routine_step_done)),
+            line = if (current) violet.stroke else LocalNotebook.current.frame,
+            state = state,
+            mark = { AnswerMoon(done, violet) },
+        )
+    } else {
+        val words = LocalNotebook.current.print.copy(alpha = 0.7f)
+        MarginEntry(
+            Modifier.semantics(mergeDescendants = true) { stateDescription = state },
+            mark = { if (done) SmallMoon(MoonSky.FULL, violet) else EmptyMoon() },
+        ) {
+            Written(title, style = NotebookType.entry, color = words)
+            Written(dose, style = NotebookType.small, color = words)
+        }
+    }
+    AnimatedVisibility(
+        visible = current,
+        enter = expandVertically(AppMotion.slowSpatial(), expandFrom = Alignment.Top) +
+            fadeIn(tween(420, delayMillis = 120)) +
+            scaleIn(AppMotion.slowSpatial(), initialScale = 0.85f) +
+            slideInVertically(AppMotion.slowSpatial()) { it / 4 },
+        exit = shrinkVertically(AppMotion.defaultSpatial(), shrinkTowards = Alignment.Top) +
+            fadeOut(AppMotion.defaultEffects()) +
+            scaleOut(AppMotion.defaultSpatial(), targetScale = 0.6f),
+    ) {
+        val requester = remember { BringIntoViewRequester() }
+        // After a tick, scroll so the new exercise's pictures are on screen once they have opened.
+        LaunchedEffect(Unit) {
+            if (advances > 0) {
+                delay(STEP_OPEN_MS)
+                requester.bringIntoView()
             }
         }
-        AnimatedVisibility(
-            visible = current,
-            enter = expandVertically(AppMotion.slowSpatial(), expandFrom = Alignment.Top) +
-                fadeIn(tween(420, delayMillis = 120)) +
-                scaleIn(AppMotion.slowSpatial(), initialScale = 0.85f) +
-                slideInVertically(AppMotion.slowSpatial()) { it / 4 },
-            exit = shrinkVertically(AppMotion.defaultSpatial(), shrinkTowards = Alignment.Top) +
-                fadeOut(AppMotion.defaultEffects()) +
-                scaleOut(AppMotion.defaultSpatial(), targetScale = 0.6f),
-        ) {
-            val requester = remember { BringIntoViewRequester() }
-            // After a tick, scroll so the new exercise's pictures are on screen once they have opened.
-            LaunchedEffect(Unit) {
-                if (advances > 0) {
-                    delay(STEP_OPEN_MS)
-                    requester.bringIntoView()
-                }
-            }
-            Column(
-                Modifier.bringIntoViewRequester(requester).padding(start = 8.dp, top = 4.dp, bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ExercisePictures(exercise, pictures)
-                exercise.steps.forEachIndexed { i, step ->
-                    Row {
-                        Text("${i + 1}.", style = MaterialTheme.typography.bodyMedium, color = colors.primary)
-                        Spacer(Modifier.width(8.dp))
-                        Text(step, style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-            }
+        Column(Modifier.bringIntoViewRequester(requester)) {
+            ExercisePictures(exercise, pictures)
+            Steps(exercise.steps, violet.text)
+            BlankLine()
         }
     }
 }
@@ -463,98 +397,79 @@ private fun WeekStrip(
     ids: List<String>,
     onSelect: (LocalDate) -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
+    val violet = LocalNotebook.current.violet
     val arabic = remember { Locale.forLanguageTag("ar") }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        days.forEach { d ->
-            val open = ExerciseRoutine.canTick(d, today)
-            val background by animateColorAsState(
-                if (d == selected) colors.primaryContainer else Color.Transparent,
-                AppMotion.defaultEffects(),
-                label = "day",
-            )
-            val label = if (open) colors.onSurface else colors.onSurfaceVariant
-            Column(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(background)
-                    .clickable(enabled = open, onClickLabel = Format.dayMonth(d)) { onSelect(d) }
-                    .padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(d.dayOfWeek.getDisplayName(DateTextStyle.NARROW, arabic), style = MaterialTheme.typography.labelMedium, color = label)
-                MoonPhase(
-                    ExerciseRoutine.progress(log[d], ids),
-                    size = 26.dp,
-                    lit = if (open) colors.primary else colors.outline,
+    FrameBox(Modifier.wholeLines()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            days.forEach { d ->
+                val open = ExerciseRoutine.canTick(d, today)
+                val background by animateColorAsState(
+                    if (d == selected) violet.stroke.copy(alpha = 0.18f) else Color.Transparent,
+                    AppMotion.defaultEffects(),
+                    label = "day",
                 )
-                Text(d.dayOfMonth.toString(), style = MaterialTheme.typography.labelMedium, color = label)
-            }
-        }
-    }
-}
-
-/** A stage's name ("· now" for the mother's current trimester) and what it is about. */
-@Composable
-private fun StageHeader(stage: ExerciseStage, now: Boolean) {
-    Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            if (now) "${stage.title} · ${stringResource(R.string.exercises_stage_now)}" else stage.title,
-            style = MaterialTheme.typography.titleLarge,
-            color = if (now) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-        )
-        Text(stage.about, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-/** One exercise: its name, its pictures (the poses taking turns), the steps numbered, how often, and a warning. */
-@Composable
-private fun ExerciseRow(exercise: Exercise, pictures: Set<String>, showCaesarean: Boolean) {
-    GroupRow(spacing = 10.dp) {
-        Text(exercise.title, style = MaterialTheme.typography.titleMedium)
-        ExercisePictures(exercise, pictures)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            exercise.steps.forEachIndexed { i, step ->
-                Row {
-                    // The number in its own text, so it stays at the start of the line in Arabic.
-                    Text(
-                        (i + 1).toString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(step, style = MaterialTheme.typography.bodyLarge)
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(background)
+                        .selectable(d == selected, enabled = open, role = Role.RadioButton) { onSelect(d) }
+                        .alpha(if (open) 1f else 0.5f)
+                        .semantics(mergeDescendants = true) { contentDescription = Format.dayMonth(d) }
+                        .padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    val style = NotebookType.hint.grown(max = 1.2f)
+                    Text(d.dayOfWeek.getDisplayName(DateTextStyle.NARROW, arabic), Modifier.clearAndSetSemantics {}, style = style)
+                    SmallMoon(MoonSky.phaseFor(ExerciseRoutine.progress(log[d], ids)), violet)
+                    Text(d.dayOfMonth.toString(), Modifier.clearAndSetSemantics {}, style = style)
                 }
             }
         }
-        exercise.dose?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
-        exercise.warning?.let {
-            Text(
-                "${stringResource(R.string.exercises_warning_label)}: $it",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (showCaesarean) {
-            exercise.caesarean?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    }
+}
+
+/**
+ * One exercise: its name and how often, in a frame; tapping it unfolds its pictures (the poses taking turns), the steps
+ * and a warning. The pictures are read only then.
+ */
+@Composable
+private fun ExerciseEntry(exercise: Exercise, pictures: Set<String>, showCaesarean: Boolean) {
+    var open by rememberSaveable(exercise.id) { mutableStateOf(false) }
+    FramedEntry(
+        exercise.title,
+        onClick = { open = !open },
+        hint = exercise.dose,
+        end = EntryEnd.Fold(open),
+        clickLabel = stringResource(if (open) R.string.visit_fold else R.string.visit_expand),
+    )
+    AnimatedVisibility(open, enter = unfold(), exit = fold()) {
+        Column {
+            ExercisePictures(exercise, pictures)
+            Steps(exercise.steps, LocalNotebook.current.violet.text)
+            exercise.warning?.let {
+                MarginEntry(mark = { AppIcon(R.drawable.ic_warning, null, Modifier.size(22.dp), tint = LocalNotebook.current.red) }) {
+                    Written("${stringResource(R.string.exercises_warning_label)}: $it")
+                }
+            }
+            if (showCaesarean) exercise.caesarean?.let { Remark(it) }
+            BlankLine()
         }
     }
 }
 
 /**
  * The exercise's own poses (`<id>`, `<id>_1`, `<id>_2`) play in one frame, taking turns so they read as one movement;
- * any other picture (the shared pelvic floor diagram) sits beside them.
+ * any other picture (the shared pelvic floor diagram) sits beside them. A picture that is alone moves gently itself.
  */
 @Composable
 private fun ExercisePictures(exercise: Exercise, pictures: Set<String>) {
     val shown = exercise.images.filter { it in pictures }
     if (shown.isEmpty()) return
     val (poses, others) = shown.partition { it == exercise.id || it.startsWith("${exercise.id}_") }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.wholeLines().fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (poses.isNotEmpty()) PoseFrame(poses, exercise.title, Modifier.weight(1f))
-        others.forEach { PicturePanel(rememberPicture(it), exercise.title, Modifier.weight(1f)) }
+        others.forEach { PicturePanel(it, rememberPicture(it), exercise.title, Modifier.weight(1f)) }
     }
 }
 
@@ -565,14 +480,11 @@ private fun ExercisePictures(exercise: Exercise, pictures: Set<String>) {
  */
 @Composable
 private fun PoseFrame(poses: List<String>, description: String, modifier: Modifier) {
-    val context = LocalContext.current
     val bitmaps = poses.map { rememberPicture(it) }
     var index by remember(poses) { mutableIntStateOf(0) }
     var taps by remember { mutableIntStateOf(0) }
     val moving = poses.size > 1
-    val animationsOn = remember {
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
-    }
+    val animationsOn = rememberAnimationsOn()
     if (moving && animationsOn) {
         LaunchedEffect(poses, taps) {
             while (true) {
@@ -590,12 +502,21 @@ private fun PoseFrame(poses: List<String>, description: String, modifier: Modifi
     } else {
         Modifier
     }
-    Crossfade(
+    if (!moving) return PicturePanel(poses.first(), bitmaps.first(), description, modifier)
+    // The new pose fades in over the last one, which stays until it is covered: the white card itself never fades.
+    AnimatedContent(
         targetState = index,
-        animationSpec = tween(POSE_FADE_MS),
-        modifier = modifier.clip(PICTURE_SHAPE).then(tap),
+        modifier = modifier.picturePanel().then(tap),
+        transitionSpec = { ContentTransform(fadeIn(tween(POSE_FADE_MS)), ExitTransition.KeepUntilTransitionsFinished, sizeTransform = null) },
         label = "pose",
-    ) { i -> PicturePanel(bitmaps[i], description, Modifier.fillMaxWidth()) }
+    ) { i -> StillPicture(bitmaps[i], description) }
+}
+
+/** False when the phone's animations are turned off: then no picture moves by itself. */
+@Composable
+private fun rememberAnimationsOn(): Boolean {
+    val resolver = LocalContext.current.contentResolver
+    return remember { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
 }
 
 /** A picture read from the app's files off the main thread (null while it loads). */
@@ -610,10 +531,19 @@ private fun rememberPicture(name: String): ImageBitmap? {
     return bitmap
 }
 
-/** One picture on its panel; the panel keeps its place while the picture loads. */
+/** The picture called [name] on its panel, moving if it has a movement; the panel keeps its place while the picture loads. */
 @Composable
-private fun PicturePanel(bitmap: ImageBitmap?, description: String, modifier: Modifier) {
-    Box(modifier.aspectRatio(4f / 3f).clip(PICTURE_SHAPE).background(PICTURE_PANEL)) {
-        FadeInImage(bitmap, contentDescription = description, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+private fun PicturePanel(name: String, bitmap: ImageBitmap?, description: String, modifier: Modifier) {
+    val motion = PICTURE_MOTIONS[name].takeIf { rememberAnimationsOn() }
+    Box(modifier.picturePanel()) {
+        if (motion == null) StillPicture(bitmap, description) else MovingPicture(bitmap, motion, description, Modifier.fillMaxSize())
     }
 }
+
+@Composable
+private fun StillPicture(bitmap: ImageBitmap?, description: String) =
+    FadeInImage(bitmap, contentDescription = description, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+
+/** The white card a picture lies on. */
+private fun Modifier.picturePanel(): Modifier =
+    aspectRatio(4f / 3f).shadow(2.dp, PICTURE_SHAPE).clip(PICTURE_SHAPE).background(PICTURE_PANEL)

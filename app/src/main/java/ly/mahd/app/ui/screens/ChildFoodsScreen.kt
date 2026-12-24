@@ -1,18 +1,8 @@
 package ly.mahd.app.ui.screens
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,7 +13,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import ly.mahd.app.MahdApp
 import ly.mahd.app.R
 import ly.mahd.app.content.ChildFoodsContent
@@ -32,33 +24,28 @@ import ly.mahd.app.content.FoodStage
 import ly.mahd.app.data.Profile
 import ly.mahd.app.logic.ChildAge
 import ly.mahd.app.logic.ChildFoods
-import ly.mahd.app.ui.Navigator
-import ly.mahd.app.ui.Routes
-import ly.mahd.app.ui.components.AppFilterChip
-import ly.mahd.app.ui.components.BulletList
-import ly.mahd.app.ui.components.ConnectedChoice
-import ly.mahd.app.ui.components.DraftNotice
-import ly.mahd.app.ui.components.GroupItem
-import ly.mahd.app.ui.components.GroupRow
-import ly.mahd.app.ui.components.ListGroup
+import ly.mahd.app.logic.MoonSky
+import ly.mahd.app.ui.components.BlankLine
+import ly.mahd.app.ui.components.EmptyMoon
+import ly.mahd.app.ui.components.EntryEnd
+import ly.mahd.app.ui.components.FramedEntry
 import ly.mahd.app.ui.components.LocalToday
-import ly.mahd.app.ui.components.Pill
+import ly.mahd.app.ui.components.MarginEntry
+import ly.mahd.app.ui.components.NotebookList
+import ly.mahd.app.ui.components.NotebookScreen
+import ly.mahd.app.ui.components.PenChoice
+import ly.mahd.app.ui.components.PenChoices
+import ly.mahd.app.ui.components.Points
+import ly.mahd.app.ui.components.Remark
 import ly.mahd.app.ui.components.SectionTitle
-import ly.mahd.app.ui.components.SubScreen
-import ly.mahd.app.ui.components.WarningCard
+import ly.mahd.app.ui.components.SmallMoon
+import ly.mahd.app.ui.components.Warning
+import ly.mahd.app.ui.components.Written
 import ly.mahd.app.ui.components.fold
-import ly.mahd.app.ui.components.sharedAxisX
+import ly.mahd.app.ui.components.grown
 import ly.mahd.app.ui.components.unfold
-
-/** Home's row: what the child eats now (shown from shortly before 6 months to 3 years). */
-@Composable
-fun ChildFoodsRow(months: Double, nav: Navigator) {
-    GroupItem(
-        headline = stringResource(R.string.foods_title),
-        supporting = stringResource(if (months < ChildFoods.START_MONTHS) R.string.foods_row_before else R.string.foods_row),
-        onClick = { nav.push(Routes.CHILD_FOODS) },
-    )
-}
+import ly.mahd.app.ui.theme.LocalNotebook
+import ly.mahd.app.ui.theme.NotebookType
 
 /**
  * What the child eats: a guide (the child's stage first, then safety, what to avoid and allergens) and a list of
@@ -72,21 +59,44 @@ fun ChildFoodsScreen(app: MahdApp, profile: Profile, onBack: () -> Unit) {
     val months = ChildAge.months(birth, today)
     var partIndex by rememberSaveable { mutableIntStateOf(0) }
 
-    SubScreen(title = stringResource(R.string.foods_title), onBack = onBack) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            ConnectedChoice(
-                options = listOf(stringResource(R.string.foods_part_guide), stringResource(R.string.foods_part_list)),
-                selected = partIndex,
-                onSelect = { partIndex = it },
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
-            )
-            AnimatedContent(
-                targetState = partIndex,
-                modifier = Modifier.weight(1f),
-                transitionSpec = { sharedAxisX(forward = targetState > initialState) },
-                label = "foods-part",
-            ) { shown ->
-                if (shown == 0) FoodGuide(content, months) else FoodList(content, months)
+    // null = every group.
+    var group by rememberSaveable { mutableStateOf<String?>(null) }
+    val foods = remember(group) { content.foods.filter { group == null || it.group == group } }
+
+    NotebookScreen(stringResource(R.string.foods_title), onBack) {
+        NotebookList {
+            item(key = "parts") {
+                PenChoice(
+                    options = listOf(stringResource(R.string.foods_part_guide), stringResource(R.string.foods_part_list)),
+                    selected = partIndex,
+                    onSelect = { partIndex = it },
+                    pencil = LocalNotebook.current.teal,
+                )
+            }
+            if (partIndex == 0) {
+                item(key = "guide") { Column(Modifier.animateItem()) { FoodGuide(content, months) } }
+            } else {
+                item(key = "groups") {
+                    Column(Modifier.animateItem()) {
+                        if (months < ChildFoods.START_MONTHS) Written(stringResource(R.string.foods_list_before))
+                        BlankLine()
+                        PenChoices(
+                            options = listOf(stringResource(R.string.foods_all)) + content.groups.map { it.title },
+                            selected = content.groups.indexOfFirst { it.id == group } + 1,
+                            onSelect = { group = content.groups.getOrNull(it - 1)?.id },
+                            pencil = LocalNotebook.current.teal,
+                        )
+                        BlankLine()
+                    }
+                }
+                items(foods, key = { it.id }) { Column(Modifier.animateItem()) { FoodEntry(it, months) } }
+            }
+            item(key = "source") {
+                Column(Modifier.animateItem()) {
+                    BlankLine()
+                    if (!content.reviewed) Remark(stringResource(R.string.draft_notice))
+                    Remark(stringResource(R.string.foods_source, content.source))
+                }
             }
         }
     }
@@ -94,146 +104,106 @@ fun ChildFoodsScreen(app: MahdApp, profile: Profile, onBack: () -> Unit) {
 
 @Composable
 private fun FoodGuide(content: ChildFoodsContent, months: Double) {
+    val book = LocalNotebook.current
+    val teal = book.teal
     val now = ChildFoods.stageFor(content, months)
-    val stages = ChildFoods.stagesInOrder(content, months)
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        if (!content.reviewed) item { DraftNotice() }
 
-        if (now == null) {
-            item { SectionTitle(stringResource(R.string.foods_before_title)) }
-            item { ListGroup { GroupRow { BulletList(content.beforeSix) } } }
-        }
-        // The signs of being ready matter until the child eats well (the first months of food).
-        if (ChildFoods.wholeMonths(months) < 9) {
-            item { SectionTitle(stringResource(R.string.foods_ready_title)) }
-            item { ListGroup { GroupRow { BulletList(content.readiness) } } }
-        }
-
-        item { SectionTitle(stringResource(R.string.foods_stages_title)) }
-        item {
-            ListGroup { stages.forEach { StageRow(it, isNow = it == now, startOpen = it == now) } }
-        }
-
-        item { SectionTitle(stringResource(R.string.foods_safety_title)) }
-        item { ListGroup { GroupRow { BulletList(content.safety) } } }
-
-        item { SectionTitle(stringResource(R.string.foods_avoid_title)) }
-        item { ListGroup { GroupRow { BulletList(content.avoid, bullet = MaterialTheme.colorScheme.error) } } }
-
-        item { SectionTitle(stringResource(R.string.foods_allergens_title)) }
-        item { ListGroup { GroupRow { BulletList(content.allergens) } } }
-
-        item {
-            WarningCard(title = stringResource(R.string.foods_allergy_signs_title)) {
-                BulletList(content.allergySigns, bullet = MaterialTheme.colorScheme.error)
-            }
-        }
-        item { SourceLine(content.source) }
+    if (now == null) {
+        SectionTitle(stringResource(R.string.foods_before_title), pencil = teal)
+        Points(content.beforeSix, teal.text)
     }
+    // The signs of being ready matter until the child eats well (the first months of food).
+    if (ChildFoods.wholeMonths(months) < 9) {
+        SectionTitle(stringResource(R.string.foods_ready_title), pencil = teal)
+        Points(content.readiness, teal.text)
+    }
+
+    SectionTitle(stringResource(R.string.foods_stages_title), pencil = teal)
+    ChildFoods.stagesInOrder(content, months).forEach { stage ->
+        StageEntry(stage, isNow = stage == now, share = (content.stages.indexOf(stage) + 1) / content.stages.size.toFloat())
+    }
+
+    SectionTitle(stringResource(R.string.foods_safety_title), pencil = teal)
+    Points(content.safety, teal.text)
+
+    SectionTitle(stringResource(R.string.foods_avoid_title), pencil = teal)
+    Points(content.avoid, book.red)
+
+    SectionTitle(stringResource(R.string.foods_allergens_title), pencil = teal)
+    Points(content.allergens, teal.text)
+
+    BlankLine()
+    Warning(stringResource(R.string.foods_allergy_signs_title)) { Points(content.allergySigns, book.red) }
 }
 
 /** One stage; tapping it opens or closes its points. The child's stage opens by itself. */
 @Composable
-private fun StageRow(stage: FoodStage, isNow: Boolean, startOpen: Boolean) {
-    var open by rememberSaveable(stage.id) { mutableStateOf(startOpen) }
-    GroupRow(onClick = { open = !open }) {
-        Text(stage.title, style = MaterialTheme.typography.titleMedium)
-        if (isNow) {
-            Pill(
-                stringResource(R.string.foods_now),
-                MaterialTheme.colorScheme.secondaryContainer,
-                MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-        }
-        AnimatedVisibility(open, enter = unfold(), exit = fold()) { BulletList(stage.points) }
-    }
-}
-
-@Composable
-private fun FoodList(content: ChildFoodsContent, months: Double) {
-    // null = every group.
-    var group by rememberSaveable { mutableStateOf<String?>(null) }
-    val foods = remember(group) { content.foods.filter { group == null || it.group == group } }
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        if (!content.reviewed) item { DraftNotice(modifier = Modifier.padding(horizontal = 16.dp)) }
-        item {
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { AppFilterChip(group == null, { group = null }, stringResource(R.string.foods_all)) }
-                items(content.groups, key = { it.id }) { g -> AppFilterChip(group == g.id, { group = g.id }, g.title) }
-            }
-        }
-        if (months < ChildFoods.START_MONTHS) {
-            item {
-                Text(
-                    stringResource(R.string.foods_list_before),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                )
-            }
-        }
-        item(key = "foods_$group") {
-            ListGroup(Modifier.padding(horizontal = 16.dp)) { foods.forEach { FoodRow(it, months) } }
-        }
-        item { SourceLine(content.source, Modifier.padding(horizontal = 16.dp)) }
-    }
+private fun StageEntry(stage: FoodStage, isNow: Boolean, share: Float) {
+    var open by rememberSaveable(stage.id) { mutableStateOf(isNow) }
+    val teal = LocalNotebook.current.teal
+    FramedEntry(
+        stage.title,
+        onClick = { open = !open },
+        hint = if (isNow) stringResource(R.string.foods_now) else null,
+        hintColor = teal.text,
+        end = EntryEnd.Fold(open),
+        clickLabel = stringResource(if (open) R.string.visit_fold else R.string.visit_expand),
+        line = if (isNow) teal.stroke else LocalNotebook.current.frame,
+        mark = { SmallMoon(MoonSky.phaseFor(share), teal) },
+    )
+    AnimatedVisibility(open, enter = unfold(), exit = fold()) { Column { Points(stage.points, teal.text) } }
 }
 
 /** One food: its tags and the way to serve it now; tapping shows every age and the food's note. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FoodRow(food: Food, months: Double) {
+private fun FoodEntry(food: Food, months: Double) {
     var open by rememberSaveable(food.id) { mutableStateOf(false) }
-    val colors = MaterialTheme.colorScheme
+    val book = LocalNotebook.current
     val allowed = ChildFoods.allowed(food, months)
     val now = ChildFoods.serveFor(food, months)
-    GroupRow(onClick = { open = !open }) {
-        Text(food.name, style = MaterialTheme.typography.titleMedium)
-        val tags = tagLabels(food, allowed)
+    val tags = tagLabels(food, allowed)
+    FramedEntry(
+        food.name,
+        onClick = { open = !open },
+        // Before the food's age, the row says when it starts instead of how to serve it.
+        hint = when {
+            open -> null
+            allowed || food.fromMonths <= ChildFoods.START_MONTHS -> now?.text
+            else -> stringResource(R.string.foods_not_yet)
+        },
+        hintLines = 2,
+        end = EntryEnd.Fold(open),
+        clickLabel = stringResource(if (open) R.string.visit_fold else R.string.visit_expand),
+        // The moon is full once the child may eat it.
+        mark = { if (allowed) SmallMoon(MoonSky.FULL, book.teal) else EmptyMoon() },
+    ) {
         if (tags.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                tags.forEach { (text, warn) ->
-                    Pill(
-                        text,
-                        if (warn) colors.errorContainer else colors.surfaceVariant,
-                        if (warn) colors.onErrorContainer else colors.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-        AnimatedContent(targetState = open, label = "food-${food.id}") { shownOpen ->
-            if (!shownOpen) {
-                // Before the food's age, the row says when it starts instead of how to serve it.
-                Text(
-                    if (allowed || food.fromMonths <= ChildFoods.START_MONTHS) now?.text.orEmpty() else stringResource(R.string.foods_not_yet),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 2,
-                )
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    food.serve.forEach { step ->
-                        val current = step == now && allowed
-                        Column {
-                            Text(
-                                stringResource(bandLabel(step.fromMonths)),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (current) colors.primary else colors.onSurfaceVariant,
-                            )
-                            Text(step.text, style = MaterialTheme.typography.bodyMedium)
-                        }
+            Text(
+                buildAnnotatedString {
+                    tags.forEachIndexed { i, (text, warn) ->
+                        if (i > 0) append(" · ")
+                        withStyle(SpanStyle(color = if (warn) book.red else book.teal.text)) { append(text) }
                     }
-                    food.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
+                },
+                style = NotebookType.hint.copy(fontWeight = NotebookType.label.fontWeight).grown(),
+            )
+        }
+    }
+    AnimatedVisibility(open, enter = unfold(), exit = fold()) {
+        Column {
+            food.serve.forEach { step ->
+                val current = step == now && allowed
+                MarginEntry(mark = { SmallMoon(MoonSky.phaseFor(bandShare(step.fromMonths)), book.teal) }) {
+                    Written(
+                        stringResource(bandLabel(step.fromMonths)),
+                        style = NotebookType.entry,
+                        color = if (current) book.teal.text else book.print,
+                    )
+                    Written(step.text)
                 }
             }
+            food.note?.let { Remark(it) }
+            BlankLine()
         }
     }
 }
@@ -255,12 +225,9 @@ private fun bandLabel(fromMonths: Int): Int = when {
 
 private fun bandFrom(fromMonths: Int): Int = if (fromMonths >= 12) R.string.foods_from_12 else R.string.foods_from_9
 
-@Composable
-private fun SourceLine(source: String, modifier: Modifier = Modifier) {
-    Text(
-        stringResource(R.string.foods_source, source),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(horizontal = 8.dp),
-    )
+/** How full the moon of an age band is: a third, two thirds, full. */
+private fun bandShare(fromMonths: Int): Float = when {
+    fromMonths >= 12 -> 1f
+    fromMonths >= 9 -> 0.6f
+    else -> 0.3f
 }

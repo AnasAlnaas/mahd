@@ -3,14 +3,11 @@ package ly.mahd.app.util
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -18,6 +15,7 @@ import android.text.TextUtils
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import ly.mahd.app.R
 import java.io.File
 import java.io.FileOutputStream
 
@@ -30,9 +28,14 @@ object ShareCard {
     private const val WIDTH = 1080
     private const val HEIGHT = 1350
     private const val MARGIN = 72
-    private const val BRAND = 0xFFA23B5B.toInt()
-    private const val INK = 0xFF22191B.toInt()
-    private const val SOFT_INK = 0xFF524346.toInt()
+
+    // The notebook's day colours (see Notebook.kt): a card is always a daytime page.
+    private const val COVER = 0xFF8797A1.toInt()
+    private const val PAPER = 0xFFFAF9F5.toInt()
+    private const val RULE = 0xFFCBD9E4.toInt()
+    private const val INK = 0xFF2A3D70.toInt()
+    private const val PRINT = 0xFF2C2D31.toInt()
+    private const val GOLD = 0xFF7C5600.toInt()
 
     class Content(
         val appName: String,
@@ -47,63 +50,47 @@ object ShareCard {
         val footer: String,
     )
 
-    fun render(content: Content): Bitmap {
+    fun render(context: Context, content: Content): Bitmap {
         val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
+        val pen = Pen(context, canvas)
         val inner = WIDTH - MARGIN * 2
-
-        // Soft rose background
-        val background = Paint().apply {
-            shader = LinearGradient(0f, 0f, 0f, HEIGHT.toFloat(), 0xFFFFF4F5.toInt(), 0xFFFFD3DC.toInt(), Shader.TileMode.CLAMP)
-        }
-        canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), background)
-
-        // Brand mark: three moons, crescent to full (the "stages")
-        drawMoons(canvas, centerY = 150f)
+        pen.page()
+        pen.stageMoons(centerY = 140f)
 
         // Lay everything out first, so the whole block can be centred between the moons and the footer.
-        val lines = content.achievements.take(5).map { "✓  $it" }
-        val textWidth = inner - 80
-        val layouts = lines.map { layout(it, 38f, INK, false, textWidth, Layout.Alignment.ALIGN_NORMAL, maxLines = 2) }
-        val countLayout = layout(content.countLine, 36f, BRAND, true, textWidth, Layout.Alignment.ALIGN_CENTER, maxLines = 1)
-        val gap = 26f
-        val panelHeight = 48f + layouts.sumOf { it.height.toDouble() }.toFloat() + gap * layouts.size + countLayout.height + 40f
-
-        val nameH = layout(content.appName, 84f, BRAND, true, inner, Layout.Alignment.ALIGN_CENTER, 3).height
-        val tagH = layout(content.tagline, 32f, SOFT_INK, false, inner, Layout.Alignment.ALIGN_CENTER, 3).height
-        val titleH = layout(content.title, 68f, INK, true, inner, Layout.Alignment.ALIGN_CENTER, 1).height
-        val subH = layout(content.subtitle, 38f, BRAND, true, inner, Layout.Alignment.ALIGN_CENTER, 2).height
-        val block = nameH + 6f + tagH + 52f + titleH + 10f + subH + 40f + panelHeight
-        val areaTop = 230f
-        val areaBottom = HEIGHT - 150f
+        val textWidth = inner - MOON_COLUMN
+        val layouts = content.achievements.take(5).map { pen.layout(it, 40f, PRINT, hand = false, textWidth, Layout.Alignment.ALIGN_NORMAL, 2) }
+        val name = pen.layout(content.appName, 92f, INK, hand = true, inner, maxLines = 1)
+        val tagline = pen.layout(content.tagline, 34f, PRINT, hand = false, inner, maxLines = 2)
+        val title = pen.layout(content.title, 76f, INK, hand = true, inner, maxLines = 1)
+        val subtitle = pen.layout(content.subtitle, 40f, GOLD, hand = false, inner, maxLines = 2)
+        val count = pen.layout(content.countLine, 46f, GOLD, hand = true, inner, maxLines = 1)
+        val gap = 14f
+        val block = name.height + tagline.height + 30f + title.height + subtitle.height + 30f +
+            layouts.sumOf { it.height } + gap * layouts.size + 16f + count.height
+        val areaTop = 200f
+        val areaBottom = HEIGHT - 140f
         var y = areaTop + ((areaBottom - areaTop - block) / 2f).coerceAtLeast(0f)
 
-        y += drawText(canvas, content.appName, size = 84f, color = BRAND, bold = true, width = inner, top = y) + 6f
-        y += drawText(canvas, content.tagline, size = 32f, color = SOFT_INK, bold = false, width = inner, top = y) + 52f
-        y += drawText(canvas, content.title, size = 68f, color = INK, bold = true, width = inner, top = y, maxLines = 1) + 10f
-        y += drawText(canvas, content.subtitle, size = 38f, color = BRAND, bold = true, width = inner, top = y, maxLines = 2) + 40f
+        y += pen.draw(name, y)
+        y += pen.draw(tagline, y) + 30f
+        y += pen.draw(title, y)
+        y += pen.draw(subtitle, y) + 30f
 
-        // White panel with the achievements
-        val panelTop = y
-        val panelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
-        canvas.drawRoundRect(RectF(MARGIN.toFloat(), panelTop, (WIDTH - MARGIN).toFloat(), panelTop + panelHeight), 44f, 44f, panelPaint)
-        var py = panelTop + 48f
+        // The skills, written on ruled lines, each with its full moon in the margin.
         layouts.forEach { l ->
-            canvas.save()
-            canvas.translate((MARGIN + 40).toFloat(), py)
-            l.draw(canvas)
-            canvas.restore()
-            py += l.height + gap
+            for (i in 0 until l.lineCount) pen.rule(y + l.getLineBaseline(i) + 16f)
+            pen.fullMoon(WIDTH - MARGIN - 32f, y + l.getLineBottom(0) / 2f, 56f)
+            y += pen.draw(l, y) + gap
         }
-        canvas.save()
-        canvas.translate((MARGIN + 40).toFloat(), py)
-        countLayout.draw(canvas)
-        canvas.restore()
-
-        // Footer
-        drawText(canvas, content.footer, size = 32f, color = SOFT_INK, bold = false, width = inner, top = HEIGHT - 110f)
+        pen.draw(count, y + 16f)
+        pen.footer(content.footer)
         return bitmap
     }
+
+    /** Room for a moon at the start of a line. */
+    private const val MOON_COLUMN = 90
 
     /** Saves the picture (off the main thread, so the screen does not stutter) and opens Android's share sheet. */
     suspend fun share(context: Context, bitmap: Bitmap, chooserTitle: String, fileName: String = "atwar-achievements.png") {
@@ -122,72 +109,69 @@ object ShareCard {
         context.startActivity(Intent.createChooser(send, chooserTitle))
     }
 
-    private fun drawMoons(canvas: Canvas, centerY: Float) {
-        val radius = 34f
-        val centers = floatArrayOf(WIDTH / 2f - 110f, WIDTH / 2f, WIDTH / 2f + 110f)
-        val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = BRAND; alpha = 70 }
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = BRAND }
-        centers.forEach { cx -> canvas.drawCircle(cx, centerY, radius, outline) }
+    /** The notebook's paper, pencil moons and pens, on an Android canvas. */
+    private class Pen(private val context: Context, private val canvas: Canvas) {
+        private val hand = context.resources.getFont(R.font.aref_ruqaa)
+        private val naskh = context.resources.getFont(R.font.noto_naskh_arabic)
+        private val moon = BitmapFactory.decodeResource(context.resources, R.drawable.moon_small_gold)
+        private val ring = BitmapFactory.decodeResource(context.resources, R.drawable.moon_small_ring)
 
-        // crescent = disc minus a shifted disc
-        val crescent = Path().apply {
-            addCircle(centers[0], centerY, radius, Path.Direction.CW)
-            val cut = Path().apply { addCircle(centers[0] - radius * 0.55f, centerY, radius * 0.95f, Path.Direction.CW) }
-            op(cut, Path.Op.DIFFERENCE)
+        /** A page of paper with the cover showing round it. */
+        fun page() {
+            canvas.drawColor(COVER)
+            val paper = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = PAPER
+                setShadowLayer(14f, 0f, 6f, 0x40000000)
+            }
+            canvas.drawRoundRect(RectF(24f, 24f, WIDTH - 24f, HEIGHT - 24f), 16f, 16f, paper)
         }
-        canvas.drawPath(crescent, fill)
 
-        // half = right half of the disc
-        val half = Path().apply {
-            addCircle(centers[1], centerY, radius, Path.Direction.CW)
-            val rightHalf = Path().apply { addRect(centers[1], centerY - radius, centers[1] + radius, centerY + radius, Path.Direction.CW) }
-            op(rightHalf, Path.Op.INTERSECT)
+        fun rule(y: Float) = canvas.drawLine(MARGIN.toFloat(), y, (WIDTH - MARGIN).toFloat(), y, Paint().apply { color = RULE; strokeWidth = 3f })
+
+        fun fullMoon(x: Float, y: Float, size: Float) = moonAt(x, y, size, 1f)
+
+        /** The launcher icon's three moons, crescent to full (the stages أطوار is named after). */
+        fun stageMoons(centerY: Float) = listOf(0.25f, 0.5f, 1f).forEachIndexed { i, lit ->
+            moonAt(WIDTH / 2f + (1 - i) * 124f, centerY, 92f, lit)
         }
-        canvas.drawPath(half, fill)
 
-        canvas.drawCircle(centers[2], centerY, radius, fill)
-    }
+        private fun moonAt(x: Float, y: Float, size: Float, lit: Float) = canvas.drawPencilMoon(moon, ring, x, y, size, lit)
 
-    private fun layout(
-        text: String,
-        size: Float,
-        color: Int,
-        bold: Boolean,
-        width: Int,
-        alignment: Layout.Alignment,
-        maxLines: Int = Int.MAX_VALUE,
-    ): StaticLayout {
-        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = size
-            this.color = color
-            typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        fun layout(
+            text: String,
+            size: Float,
+            color: Int,
+            hand: Boolean,
+            width: Int,
+            alignment: Layout.Alignment = Layout.Alignment.ALIGN_CENTER,
+            maxLines: Int = Int.MAX_VALUE,
+        ): StaticLayout {
+            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = size
+                this.color = color
+                typeface = if (hand) this@Pen.hand else naskh
+                if (!hand) fontVariationSettings = "'wght' 600"
+            }
+            return StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
+                .setAlignment(alignment)
+                .setMaxLines(maxLines)
+                .setEllipsize(TextUtils.TruncateAt.END)
+                .build()
         }
-        return StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
-            .setAlignment(alignment)
-            .setLineSpacing(0f, 1.15f)
-            .setMaxLines(maxLines)
-            .setEllipsize(TextUtils.TruncateAt.END)
-            .build()
-    }
 
-    /** Draws centred text starting at [top] (in a column starting at [left]); returns its height. */
-    private fun drawText(
-        canvas: Canvas,
-        text: String,
-        size: Float,
-        color: Int,
-        bold: Boolean,
-        width: Int,
-        top: Float,
-        maxLines: Int = 3,
-        left: Float = MARGIN.toFloat(),
-    ): Float {
-        val l = layout(text, size, color, bold, width, Layout.Alignment.ALIGN_CENTER, maxLines)
-        canvas.save()
-        canvas.translate(left, top)
-        l.draw(canvas)
-        canvas.restore()
-        return l.height.toFloat()
+        /** Draws the text with its top at [top], starting at [left]; returns its height. */
+        fun draw(text: StaticLayout, top: Float, left: Float = MARGIN.toFloat()): Float {
+            canvas.save()
+            canvas.translate(left, top)
+            text.draw(canvas)
+            canvas.restore()
+            return text.height.toFloat()
+        }
+
+        fun footer(text: String) {
+            val line = layout(text, 34f, PRINT, hand = false, WIDTH - MARGIN * 2, maxLines = 1)
+            draw(line, HEIGHT - 48f - line.height)
+        }
     }
 
     /** Two photos of a child side by side, each with its age (and date, weight) underneath. */
@@ -202,35 +186,35 @@ object ShareCard {
         val footer: String,
     )
 
-    fun renderComparison(content: Comparison): Bitmap {
+    fun renderComparison(context: Context, content: Comparison): Bitmap {
         val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val background = Paint().apply {
-            shader = LinearGradient(0f, 0f, 0f, HEIGHT.toFloat(), 0xFFFFF4F5.toInt(), 0xFFFFD3DC.toInt(), Shader.TileMode.CLAMP)
-        }
-        canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), background)
-        drawMoons(canvas, centerY = 110f)
+        val pen = Pen(context, canvas)
+        pen.page()
+        pen.stageMoons(centerY = 120f)
 
         var y = 190f
-        y += drawText(canvas, content.title, size = 56f, color = INK, bold = true, width = WIDTH - MARGIN * 2, top = y, maxLines = 2) + 40f
+        y += pen.draw(pen.layout(content.title, 62f, INK, hand = true, WIDTH - MARGIN * 2, maxLines = 2), y) + 30f
 
         // Arabic reads from the right, so the older photo is on the right and the newer one on the left.
         val gap = 36f
         val panelWidth = (WIDTH - MARGIN * 2 - gap) / 2f
         val panelHeight = panelWidth * 4f / 3f
-        val rightLeft = WIDTH - MARGIN - panelWidth
-        drawPhoto(canvas, content.older, RectF(rightLeft, y, rightLeft + panelWidth, y + panelHeight))
-        drawPhoto(canvas, content.newer, RectF(MARGIN.toFloat(), y, MARGIN + panelWidth, y + panelHeight))
-
-        val labelTop = y + panelHeight + 24f
-        drawText(canvas, content.olderLabel, 36f, BRAND, bold = true, width = panelWidth.toInt(), top = labelTop, maxLines = 3, left = rightLeft)
-        drawText(canvas, content.newerLabel, 36f, BRAND, bold = true, width = panelWidth.toInt(), top = labelTop, maxLines = 3)
-
-        drawText(canvas, content.footer, size = 32f, color = SOFT_INK, bold = false, width = WIDTH - MARGIN * 2, top = HEIGHT - 110f)
+        listOf(
+            Triple(content.older, content.olderLabel, WIDTH - MARGIN - panelWidth),
+            Triple(content.newer, content.newerLabel, MARGIN.toFloat()),
+        ).forEach { (photo, label, left) ->
+            // A print glued to the page: the photo with a white border.
+            val print = RectF(left, y, left + panelWidth, y + panelHeight)
+            canvas.drawRect(print, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); setShadowLayer(8f, 0f, 3f, 0x45000000) })
+            drawPhoto(canvas, photo, RectF(print).apply { inset(14f, 14f) })
+            pen.draw(pen.layout(label, 38f, INK, hand = false, panelWidth.toInt(), maxLines = 3), y + panelHeight + 18f, left)
+        }
+        pen.footer(content.footer)
         return bitmap
     }
 
-    /** Draws [photo] filling [dst] with rounded corners, cropped from the middle like the album does. */
+    /** Draws [photo] filling [dst], cropped from the middle like the album does. */
     private fun drawPhoto(canvas: Canvas, photo: Bitmap, dst: RectF) {
         val dstRatio = dst.width() / dst.height()
         val srcRatio = photo.width.toFloat() / photo.height
@@ -243,9 +227,6 @@ object ShareCard {
             val top = (photo.height - h) / 2
             Rect(0, top, photo.width, top + h)
         }
-        canvas.save()
-        canvas.clipPath(Path().apply { addRoundRect(dst, 36f, 36f, Path.Direction.CW) })
         canvas.drawBitmap(photo, src, dst, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
-        canvas.restore()
     }
 }

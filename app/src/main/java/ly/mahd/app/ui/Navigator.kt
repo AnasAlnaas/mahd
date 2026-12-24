@@ -45,13 +45,15 @@ class Navigator(initial: List<String>) {
 }
 
 object Routes {
-    // Bottom tabs
+    // The notebook's tabs
     const val HOME = "home"
     const val PREGNANCY = "pregnancy"
     const val VACCINES = "vaccines"
-    /** Not a tab of its own: the skills tab, opened on its growth part. */
-    const val GROWTH = "growth"
     const val MILESTONES = "milestones"
+    const val GROWTH = "growth"
+    /** الفهرس: the pages without a tab of their own. */
+    const val INDEX = "index"
+    /** A page of the notebook too, but opened from the index (its tab stays the marked one). */
     const val PHOTOS = "photos"
 
     // Screens opened on top
@@ -77,7 +79,10 @@ object Routes {
     /** Side-by-side photos, starting with photo [firstId] (or the oldest one). */
     fun compare(firstId: Long?) = "compare/${firstId ?: 0}"
 
-    val TABS = setOf(HOME, PREGNANCY, VACCINES, GROWTH, MILESTONES, PHOTOS)
+    /** Besides the tabs, the pages a notification can open. */
+    val FROM_REMINDERS = setOf(POSTPARTUM, HOSPITAL_BAG, CHILD_FOODS)
+
+    val TABS = setOf(HOME, PREGNANCY, VACCINES, MILESTONES, GROWTH, INDEX, PHOTOS)
 }
 
 /** Asks the app to show the tab [route] for profile [profileId], e.g. when the mother taps a reminder. */

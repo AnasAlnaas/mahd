@@ -73,6 +73,8 @@ class Repository(private val database: MahdDatabase) {
 
     fun growth(profileId: Long): Flow<List<GrowthEntry>> = observe { queryGrowth(it, profileId) }
 
+    fun growthNow(profileId: Long): List<GrowthEntry> = queryGrowth(database.readableDatabase, profileId)
+
     suspend fun addGrowth(entry: GrowthEntry): Long = write { it.insertOrThrow("growth", null, entry.toValues()) }
 
     suspend fun deleteGrowth(id: Long) = write { it.delete("growth", "id = ?", arrayOf(id.toString())) }
@@ -197,6 +199,8 @@ class Repository(private val database: MahdDatabase) {
 
     /** One child's photos, oldest first. */
     fun photos(profileId: Long): Flow<List<Photo>> = observe { queryPhotos(it, profileId) }
+
+    fun photosNow(profileId: Long): List<Photo> = queryPhotos(database.readableDatabase, profileId)
 
     fun photo(id: Long): Flow<Photo?> = observe { db ->
         db.rawQuery("SELECT * FROM photos WHERE id = ?", arrayOf(id.toString())).use { c -> c.mapRows { it.toPhoto() }.firstOrNull() }

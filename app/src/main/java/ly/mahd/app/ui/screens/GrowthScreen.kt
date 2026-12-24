@@ -2,24 +2,13 @@ package ly.mahd.app.ui.screens
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-
-
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -30,10 +19,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import java.time.LocalDate
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import ly.mahd.app.MahdApp
 import ly.mahd.app.R
@@ -42,25 +36,33 @@ import ly.mahd.app.data.GrowthEntry
 import ly.mahd.app.data.Profile
 import ly.mahd.app.logic.ChildAge
 import ly.mahd.app.logic.GrowthMath
-import ly.mahd.app.ui.components.AppCard
-import ly.mahd.app.ui.components.ConnectedChoice
-import ly.mahd.app.ui.components.ExpressiveButton
-import ly.mahd.app.ui.components.GroupItem
+import ly.mahd.app.logic.MoonSky
+import ly.mahd.app.ui.components.BlankLine
+import ly.mahd.app.ui.components.ConfirmSlip
+import ly.mahd.app.ui.components.DateEntry
+import ly.mahd.app.ui.components.LocalToday
+import ly.mahd.app.ui.components.MarginEntry
+import ly.mahd.app.ui.components.NotebookList
+import ly.mahd.app.ui.components.PaperSlip
+import ly.mahd.app.ui.components.PenButton
+import ly.mahd.app.ui.components.PenChoice
+import ly.mahd.app.ui.components.PenField
+import ly.mahd.app.ui.components.PenIconButton
 import ly.mahd.app.ui.components.RollingText
 import ly.mahd.app.ui.components.SectionTitle
+import ly.mahd.app.ui.components.SmallMoon
+import ly.mahd.app.ui.components.WideButton
+import ly.mahd.app.ui.components.Written
 import ly.mahd.app.ui.components.fadeAndResize
-import ly.mahd.app.ui.components.groupRowShape
-import ly.mahd.app.ui.components.AppIcon
-import ly.mahd.app.ui.components.ConfirmDialog
-import ly.mahd.app.ui.components.DateField
-import ly.mahd.app.ui.components.EmptyState
-import ly.mahd.app.ui.components.LocalToday
+import ly.mahd.app.ui.components.grown
+import ly.mahd.app.ui.components.lineHeight
+import ly.mahd.app.ui.components.wholeLines
+import ly.mahd.app.ui.components.writingSpace
 import ly.mahd.app.ui.theme.AppMotion
-import ly.mahd.app.ui.theme.LocalSurfaces
+import ly.mahd.app.ui.theme.LocalNotebook
+import ly.mahd.app.ui.theme.LocalStatusColors
+import ly.mahd.app.ui.theme.NotebookType
 import ly.mahd.app.util.Format
-import java.time.LocalDate
-import kotlin.math.ceil
-import kotlin.math.roundToInt
 
 /** Weight, length and head size on WHO charts, with a plain-language reading. */
 @Composable
@@ -111,22 +113,24 @@ fun GrowthScreen(app: MahdApp, profile: Profile) {
         val months = ChildAge.referenceMonths(birth, profile.weeksAtBirth, latest.date)
         val latestBeforeTerm = beforeTerm(latest)
         val lms = if (latestBeforeTerm) null else app.content.growth.lms(of, childSex.whoCode, months)
-        Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                stringResource(R.string.latest_measurement_on, Format.date(latest.date)),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        val book = LocalNotebook.current
+        Column {
             // A new measurement rolls the number to its value.
             RollingText(
                 "${Format.decimal(value, 2)} ${stringResource(indicatorUnit(of))}",
-                style = MaterialTheme.typography.displaySmall,
+                Modifier.height(lineHeight(2)).writingSpace().semantics { heading() },
+                color = book.ink,
+                style = NotebookType.heading.grown(),
             )
+            if (lms != null) {
+                val (text, color) = bandTextAndColor(GrowthMath.band(lms.zScore(value)))
+                Written(text, style = NotebookType.hand, color = color)
+            }
+            Written(stringResource(R.string.latest_measurement_on, Format.date(latest.date)), style = NotebookType.small)
             if (latestBeforeTerm) {
-                Text(stringResource(R.string.growth_preterm_note), style = MaterialTheme.typography.bodyMedium)
+                Written(stringResource(R.string.growth_preterm_note))
             } else if (lms != null) {
                 val z = lms.zScore(value)
-                GrowthBandText(GrowthMath.band(z))
                 val pct = GrowthMath.percentile(z).roundToInt().coerceIn(1, 99)
                 val notes = buildList {
                     add(stringResource(R.string.percentile_plain, pct.toString()))
@@ -150,63 +154,57 @@ fun GrowthScreen(app: MahdApp, profile: Profile) {
                     }
                     if (GrowthMath.band(z) != GrowthMath.Band.NORMAL) add(stringResource(R.string.growth_see_doctor))
                 }
-                notes.forEach {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                notes.forEach { Written(it) }
             } else {
-                Text(stringResource(R.string.growth_out_of_range), style = MaterialTheme.typography.bodyMedium)
+                Written(stringResource(R.string.growth_out_of_range))
             }
         }
     }
 
-    // Blocks are 16dp apart; the measurements, each a list item of their own so they can fade in and out, 2dp.
-    val block = Modifier.padding(bottom = 14.dp)
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
+    val teal = LocalNotebook.current.teal
+    NotebookList {
         item(key = "indicator") {
-            ConnectedChoice(
+            PenChoice(
                 options = GrowthIndicator.entries.map { stringResource(indicatorLabel(it)) },
                 selected = GrowthIndicator.entries.indexOf(indicator),
                 onSelect = { indicatorCode = GrowthIndicator.entries[it].code },
-                modifier = block,
+                pencil = teal,
             )
         }
         if (sex != null && entries.any { valueOf(it) != null }) {
             item(key = "latest") {
                 // Weight, length and head each have their own reading; a new one fades in when another is chosen.
-                AnimatedContent(
-                    targetState = indicator,
-                    modifier = block.animateItem(),
-                    transitionSpec = { fadeAndResize() },
-                    label = "latest",
-                ) { shownIndicator ->
-                    LatestReading(shownIndicator)
-                }
+                AnimatedContent(indicator, Modifier.animateItem(), transitionSpec = { fadeAndResize() }, label = "latest") { LatestReading(it) }
             }
         }
+        item(key = "add") {
+            WideButton(
+                stringResource(R.string.add_measurement),
+                onClick = { adding = true },
+                Modifier.animateItem(),
+                color = teal.text,
+                icon = R.drawable.ic_add,
+            )
+        }
         item(key = "chart") {
-            AppCard(block.animateItem()) {
+            Column(Modifier.animateItem()) {
+                BlankLine()
                 Crossfade(targetState = indicator, animationSpec = AppMotion.slowEffects(), label = "chart-title") {
-                    Text(stringResource(indicatorTitle(it)), style = MaterialTheme.typography.titleLarge)
+                    SectionTitle(stringResource(indicatorTitle(it)), pencil = teal, blankBefore = false)
                 }
                 if (sex == null) {
-                    Text(stringResource(R.string.growth_need_sex), style = MaterialTheme.typography.bodyLarge)
+                    Written(stringResource(R.string.growth_need_sex))
                 } else {
                     if (canZoom) {
-                        ConnectedChoice(
+                        PenChoice(
                             options = listOf(stringResource(R.string.chart_range_all), stringResource(R.string.chart_range_recent)),
                             selected = if (recentOnly) 1 else 0,
                             onSelect = { recentOnly = it == 1 },
-                            height = 40.dp,
-                            unselectedColor = LocalSurfaces.current.inset,
-                            selectedColors = { MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer },
+                            pencil = teal,
                         )
                     }
                     // Another measure cross-fades to its own chart; the range (all / recent months) glides inside it.
-                    Crossfade(targetState = indicator, animationSpec = AppMotion.slowEffects(), label = "chart") { shownIndicator ->
+                    Crossfade(indicator, Modifier.wholeLines(), animationSpec = AppMotion.slowEffects(), label = "chart") { shownIndicator ->
                         GrowthChart(
                             standards = app.content.growth,
                             indicator = shownIndicator,
@@ -217,46 +215,32 @@ fun GrowthScreen(app: MahdApp, profile: Profile) {
                             valueLabel = { Format.decimal(it, if (shownIndicator == GrowthIndicator.WEIGHT) 2 else 1) },
                         )
                     }
-                    Text(
-                        stringResource(R.string.chart_axis_hint, stringResource(indicatorUnit(indicator))),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        stringResource(R.string.chart_legend),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Written(stringResource(R.string.chart_axis_hint, stringResource(indicatorUnit(indicator))), style = NotebookType.small)
+                    Written(stringResource(R.string.chart_legend), style = NotebookType.small)
                     if (ChildAge.usesCorrectedAge(birth, profile.weeksAtBirth, today)) {
-                        Text(stringResource(R.string.chart_corrected_note), style = MaterialTheme.typography.bodyMedium)
+                        Written(stringResource(R.string.chart_corrected_note), style = NotebookType.small)
                     }
                 }
             }
         }
-        item(key = "add") {
-            ExpressiveButton(onClick = { adding = true }, modifier = block.animateItem().fillMaxWidth(), icon = R.drawable.ic_add) {
-                Text(stringResource(R.string.add_measurement))
+        item(key = "history") {
+            Column(Modifier.animateItem()) {
+                SectionTitle(stringResource(R.string.measurements_history), pencil = teal)
+                if (entries.isEmpty()) Written(stringResource(R.string.growth_empty))
             }
         }
-        if (entries.isEmpty()) {
-            item(key = "empty") { EmptyState(stringResource(R.string.growth_empty), Modifier.animateItem()) }
-        } else {
-            item(key = "history") { SectionTitle(stringResource(R.string.measurements_history), Modifier.animateItem().padding(bottom = 6.dp)) }
-            val newestFirst = entries.asReversed()
-            // A new measurement fades in at the top and the others glide down; a deleted one fades away.
-            itemsIndexed(newestFirst, key = { _, e -> e.id }) { i, e ->
-                MeasurementRow(
-                    e,
-                    shape = groupRowShape(i, newestFirst.size),
-                    modifier = Modifier.animateItem(AppMotion.slowEffects(), AppMotion.defaultSpatial(), AppMotion.defaultEffects()),
-                    onDelete = { deleting = e },
-                )
-            }
+        // A new measurement fades in at the top and the others glide down; a deleted one fades away.
+        items(entries.asReversed(), key = { it.id }) { e ->
+            MeasurementRow(
+                e,
+                Modifier.animateItem(AppMotion.slowEffects(), AppMotion.defaultSpatial(), AppMotion.defaultEffects()),
+                onDelete = { deleting = e },
+            )
         }
     }
 
     if (adding) {
-        AddMeasurementDialog(
+        AddMeasurementSlip(
             birth = birth,
             today = today,
             onDismiss = { adding = false },
@@ -267,7 +251,7 @@ fun GrowthScreen(app: MahdApp, profile: Profile) {
         )
     }
     deleting?.let { e ->
-        ConfirmDialog(
+        ConfirmSlip(
             title = stringResource(R.string.delete_measurement_title),
             text = Format.date(e.date),
             confirmLabel = stringResource(R.string.action_delete),
@@ -278,24 +262,35 @@ fun GrowthScreen(app: MahdApp, profile: Profile) {
     }
 }
 
+/** The reading of a WHO band in plain words, in green, amber or red. */
 @Composable
-private fun MeasurementRow(e: GrowthEntry, shape: Shape, modifier: Modifier, onDelete: () -> Unit) {
+private fun bandTextAndColor(band: GrowthMath.Band): Pair<String, Color> {
+    val status = LocalStatusColors.current
+    val red = LocalNotebook.current.red
+    return when (band) {
+        GrowthMath.Band.NORMAL -> stringResource(R.string.growth_band_normal) to status.good
+        GrowthMath.Band.LOW -> stringResource(R.string.growth_band_low) to status.attention
+        GrowthMath.Band.HIGH -> stringResource(R.string.growth_band_high) to status.attention
+        GrowthMath.Band.VERY_LOW -> stringResource(R.string.growth_band_very_low) to red
+        GrowthMath.Band.VERY_HIGH -> stringResource(R.string.growth_band_very_high) to red
+    }
+}
+
+/** One measurement on the lines, with that night's moon beside it and a framed bin to delete it. */
+@Composable
+private fun MeasurementRow(e: GrowthEntry, modifier: Modifier, onDelete: () -> Unit) {
     val parts = buildList {
         e.weightKg?.let { add(stringResource(R.string.value_weight, Format.decimal(it, 2))) }
         e.lengthCm?.let { add(stringResource(R.string.value_length, Format.decimal(it))) }
         e.headCm?.let { add(stringResource(R.string.value_head, Format.decimal(it))) }
     }
-    GroupItem(
-        headline = parts.joinToString("  ·  "),
-        modifier = modifier,
-        shape = shape,
-        supporting = Format.date(e.date),
-        trailing = {
-            IconButton(onClick = onDelete) {
-                AppIcon(R.drawable.ic_delete, stringResource(R.string.action_delete), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        },
-    )
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        MarginEntry(Modifier.weight(1f), mark = { SmallMoon(MoonSky.evening(e.date), LocalNotebook.current.teal, sky = true) }) {
+            Written(Format.date(e.date), style = NotebookType.entry)
+            Written(parts.joinToString(" · "))
+        }
+        PenIconButton(R.drawable.ic_delete, stringResource(R.string.action_delete), onDelete, Modifier.padding(end = 10.dp))
+    }
 }
 
 /** Accepts "3.5", "3,5", Arabic digits "٣٫٥" — whatever the keyboard gives. */
@@ -314,7 +309,7 @@ fun parseNumber(text: String): Double? {
 }
 
 @Composable
-private fun AddMeasurementDialog(
+private fun AddMeasurementSlip(
     birth: LocalDate,
     today: LocalDate,
     onDismiss: () -> Unit,
@@ -336,25 +331,15 @@ private fun AddMeasurementDialog(
     val anyValue = w != null || l != null || h != null
     val valid = weightOk && lengthOk && headOk && anyValue
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.add_measurement)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DateField(stringResource(R.string.measurement_date), date, birth, today, { dateText = it.toString() })
-                NumberField(weight, { weight = it }, stringResource(R.string.weight_label), weightOk)
-                NumberField(length, { length = it }, stringResource(R.string.length_label), lengthOk)
-                NumberField(head, { head = it }, stringResource(R.string.head_label), headOk)
-                Text(
-                    stringResource(R.string.measurement_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
+    PaperSlip(
+        stringResource(R.string.add_measurement),
+        onDismiss,
+        buttons = {
+            PenButton(
+                stringResource(R.string.action_save),
                 enabled = valid,
+                color = LocalNotebook.current.teal.text,
+                modifier = Modifier.weight(1f),
                 onClick = {
                     onSave(
                         GrowthEntry(
@@ -367,25 +352,26 @@ private fun AddMeasurementDialog(
                         ),
                     )
                 },
-            ) { Text(stringResource(R.string.action_save)) }
+            )
+            PenButton(stringResource(R.string.action_cancel), onDismiss, Modifier.weight(1f), filled = false)
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
+    ) {
+        Written(stringResource(R.string.measurement_hint), style = NotebookType.small)
+        DateEntry(stringResource(R.string.measurement_date), date, birth, today, { dateText = it.toString() })
+        NumberField(weight, { weight = it }, stringResource(R.string.weight_label), weightOk)
+        NumberField(length, { length = it }, stringResource(R.string.length_label), lengthOk)
+        NumberField(head, { head = it }, stringResource(R.string.head_label), headOk)
+    }
 }
 
 @Composable
-private fun NumberField(value: String, onValue: (String) -> Unit, label: String, ok: Boolean) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = { onValue(it.take(6)) },
-        label = { Text(label) },
-        isError = !ok,
-        supportingText = if (!ok) ({ Text(stringResource(R.string.value_out_of_range)) }) else null,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = Modifier.fillMaxWidth(),
-    )
-}
+private fun NumberField(value: String, onValue: (String) -> Unit, label: String, ok: Boolean) = PenField(
+    label,
+    value,
+    { onValue(it.take(6)) },
+    problem = if (ok) null else stringResource(R.string.value_out_of_range),
+    keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+)
 
 private fun indicatorLabel(i: GrowthIndicator) = when (i) {
     GrowthIndicator.WEIGHT -> R.string.indicator_weight

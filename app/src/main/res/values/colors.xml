@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="brand_primary">#A23B5B</color>
-    <color name="window_background">#F6F1EE</color>
+    <color name="window_background">#8797A1</color>
     <!-- Used when the mother picks light or dark in Settings instead of following the phone (MainActivity). -->
-    <color name="window_background_light">#F6F1EE</color>
-    <color name="window_background_dark">#161218</color>
-    <color name="window_background_father_light">#F1F3F7</color>
-    <color name="window_background_father_dark">#111318</color>
+    <color name="window_background_light">#8797A1</color>
+    <color name="window_background_dark">#12151B</color>
+    <color name="window_background_father_light">#7D93AE</color>
+    <color name="window_background_father_dark">#12151B</color>
     <color name="ic_launcher_background">#A23B5B</color>
 </resources>

@@ -5,34 +5,32 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
-import androidx.compose.material3.ShortNavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -47,6 +45,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,36 +58,53 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import ly.mahd.app.MahdApp
 import ly.mahd.app.R
+import ly.mahd.app.data.MilestoneAnswer
 import ly.mahd.app.data.Profile
+import ly.mahd.app.logic.ChildAge
+import ly.mahd.app.logic.MilestoneFocus
+import ly.mahd.app.logic.MoonSky
+import ly.mahd.app.logic.PregnancyMath
+import ly.mahd.app.logic.VaccinePlanner
 import ly.mahd.app.ui.components.AppIcon
 import ly.mahd.app.ui.components.CloseScreenProgress
-import ly.mahd.app.ui.components.closeScreen
-import ly.mahd.app.ui.components.fadeThrough
-import ly.mahd.app.ui.components.openScreen
-import ly.mahd.app.ui.theme.AppMotion
+import ly.mahd.app.ui.components.EmptyMoon
+import ly.mahd.app.ui.components.HeaderButton
 import ly.mahd.app.ui.components.LocalToday
-import ly.mahd.app.ui.components.MoonPhase
-import ly.mahd.app.logic.PregnancyMath
+import ly.mahd.app.ui.components.NotebookSheet
+import ly.mahd.app.ui.components.PAGE_EDGE
+import ly.mahd.app.ui.components.PagesUnder
+import ly.mahd.app.ui.components.PaperTab
+import ly.mahd.app.ui.components.PaperTabs
+import ly.mahd.app.ui.components.SmallMoon
+import ly.mahd.app.ui.components.WrittenLines
+import ly.mahd.app.ui.components.closeScreen
+import ly.mahd.app.ui.components.openScreen
 import ly.mahd.app.ui.screens.AboutScreen
 import ly.mahd.app.ui.screens.BabyBornScreen
-import ly.mahd.app.ui.screens.HospitalBagScreen
-import ly.mahd.app.ui.screens.PostpartumScreen
 import ly.mahd.app.ui.screens.ChildDangerSignsScreen
+import ly.mahd.app.ui.screens.ChildFoodsScreen
 import ly.mahd.app.ui.screens.ChildFormScreen
 import ly.mahd.app.ui.screens.CompareScreen
 import ly.mahd.app.ui.screens.DangerSignsScreen
-import ly.mahd.app.ui.screens.ChildFoodsScreen
 import ly.mahd.app.ui.screens.ExercisesScreen
+import ly.mahd.app.ui.screens.GrowthScreen
 import ly.mahd.app.ui.screens.HomeScreen
-import ly.mahd.app.ui.screens.SkillsAndGrowth
+import ly.mahd.app.ui.screens.HospitalBagScreen
+import ly.mahd.app.ui.screens.IndexScreen
+import ly.mahd.app.ui.screens.MilestonesScreen
 import ly.mahd.app.ui.screens.OnboardingFlow
 import ly.mahd.app.ui.screens.ParentChoiceScreen
 import ly.mahd.app.ui.screens.PhotoScreen
 import ly.mahd.app.ui.screens.PhotosScreen
+import ly.mahd.app.ui.screens.PostpartumScreen
 import ly.mahd.app.ui.screens.PregnancyFormScreen
 import ly.mahd.app.ui.screens.PregnancyScreen
 import ly.mahd.app.ui.screens.SettingsScreen
 import ly.mahd.app.ui.screens.VaccinesScreen
+import ly.mahd.app.ui.theme.AppMotion
+import ly.mahd.app.ui.theme.LocalNotebook
+import ly.mahd.app.ui.theme.NotebookType
+import ly.mahd.app.ui.theme.Pencil
 
 /** The big stages of the app: still loading, who uses it, the first run, and the app itself. */
 private enum class Phase { LOADING, PARENT, ONBOARDING, MAIN }
@@ -115,7 +134,7 @@ fun MahdRoot(app: MahdApp, openRequest: OpenRequest?, onOpenHandled: () -> Unit)
             shown == Phase.PARENT -> ParentChoiceScreen(app)
             shown == Phase.ONBOARDING -> OnboardingFlow(app)
             // Loading, or the main screens fading out after the last profile was deleted.
-            shown == Phase.LOADING || list.isEmpty() -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+            shown == Phase.LOADING || list.isEmpty() -> Box(Modifier.fillMaxSize().background(LocalNotebook.current.cover))
             else -> {
                 val selected = list.firstOrNull { it.id == selectedId } ?: list.first()
                 if (openRequest != null && phase == Phase.MAIN) {
@@ -138,11 +157,12 @@ fun MahdRoot(app: MahdApp, openRequest: OpenRequest?, onOpenHandled: () -> Unit)
     }
 }
 
-private fun tabsFor(profile: Profile): List<String> =
-    if (profile.isPregnancy) listOf(Routes.HOME, Routes.PREGNANCY)
-    else listOf(Routes.HOME, Routes.VACCINES, Routes.MILESTONES, Routes.PHOTOS)
+/** The pages of a profile's notebook, in order: all have a tab, except the photos (opened from the index). */
+private fun pagesFor(profile: Profile): List<String> =
+    if (profile.isPregnancy) listOf(Routes.HOME, Routes.PREGNANCY, Routes.INDEX)
+    else listOf(Routes.HOME, Routes.VACCINES, Routes.MILESTONES, Routes.GROWTH, Routes.INDEX, Routes.PHOTOS)
 
-/** All the tabs are one screen (they fade into each other inside it); every other route is a screen of its own. */
+/** All the tabs are one screen (its pages turn inside it); every other route is a screen of its own. */
 private const val TABS_KEY = "tabs"
 
 private fun screenKey(route: String): String = if (route.routeName in Routes.TABS) TABS_KEY else route
@@ -200,7 +220,9 @@ private fun MainNav(app: MahdApp, nav: Navigator, profiles: List<Profile>, selec
             swipeTowards = null
         }
     }
-    BackHandler(enabled = !nav.canGoBack && nav.current != Routes.HOME) { nav.selectTab(Routes.HOME) }
+    BackHandler(enabled = !nav.canGoBack && nav.current != Routes.HOME) {
+        nav.selectTab(if (nav.current == Routes.PHOTOS) Routes.INDEX else Routes.HOME)
+    }
 
     // The tab under the open screens (kept while the bottom of the stack is a screen opened on its own).
     var lastTab by rememberSaveable { mutableStateOf(Routes.HOME) }
@@ -246,9 +268,12 @@ private fun ScreenContent(app: MahdApp, nav: Navigator, profiles: List<Profile>,
         if (active) LaunchedEffect(route) { action() }
     }
 
+    /** Back from a page that a notification may have opened: there is nothing under it then, so Home. */
+    fun backOrHome() = if (nav.canGoBack) nav.back() else nav.selectTab(Routes.HOME)
+
     val arg = route.routeArg
     when (route.routeName) {
-        in Routes.TABS -> TabsScaffold(app, nav, profiles, selected, route, active)
+        in Routes.TABS -> Notebook(app, nav, profiles, selected, route, active)
         Routes.ADD_PREGNANCY -> PregnancyFormScreen(app, existing = null, onClose = nav::back)
         Routes.ADD_CHILD -> ChildFormScreen(app, existing = null, onClose = nav::back)
         "edit" -> {
@@ -267,16 +292,16 @@ private fun ScreenContent(app: MahdApp, nav: Navigator, profiles: List<Profile>,
         "week" -> PregnancyScreen(app, selected, nav, initialWeek = arg?.toIntOrNull(), standalone = true)
         Routes.DANGER_SIGNS -> DangerSignsScreen(app, onBack = nav::back)
         Routes.CHILD_DANGER_SIGNS -> ChildDangerSignsScreen(app, selected, onBack = nav::back)
-        // Opened from Home or from a check-up reminder; back goes Home (see BackHandler above).
+        // Opened from Home or from a notification (like the bag and the foods below).
         Routes.POSTPARTUM ->
-            if (selected.isChild) PostpartumScreen(app, selected, onBack = { if (nav.canGoBack) nav.back() else nav.selectTab(Routes.HOME) })
+            if (selected.isChild) PostpartumScreen(app, selected, onBack = ::backOrHome)
             else redirect { nav.selectTab(Routes.HOME) }
         Routes.HOSPITAL_BAG ->
-            if (selected.isPregnancy) HospitalBagScreen(app, selected, onBack = nav::back)
+            if (selected.isPregnancy) HospitalBagScreen(app, selected, onBack = ::backOrHome)
             else redirect { nav.selectTab(Routes.HOME) }
         Routes.EXERCISES -> ExercisesScreen(app, selected, onBack = nav::back)
         Routes.CHILD_FOODS ->
-            if (selected.isChild) ChildFoodsScreen(app, selected, onBack = nav::back)
+            if (selected.isChild) ChildFoodsScreen(app, selected, onBack = ::backOrHome)
             else redirect { nav.selectTab(Routes.HOME) }
         "photo" -> {
             val id = arg?.toLongOrNull()
@@ -289,115 +314,157 @@ private fun ScreenContent(app: MahdApp, nav: Navigator, profiles: List<Profile>,
     }
 }
 
-/** One page of the tabs: a tab of one profile. Another profile is another page, so nothing of the last child shows. */
-private data class TabPage(val tab: String, val profileId: Long)
+/** One page of the notebook: a tab of one profile. Another profile is another page, so nothing of the last child shows. */
+private data class NotebookLeaf(val route: String, val profileId: Long)
 
+private const val PAGE_TURN_MS = 620
+
+/** The profile's notebook: the open page on top of the others, and the paper tabs at its foot. */
 @Composable
-private fun TabsScaffold(app: MahdApp, nav: Navigator, profiles: List<Profile>, selected: Profile, route: String, active: Boolean) {
-    val tabs = tabsFor(selected)
-    // Growth is the second part of the skills tab, not a tab of its own.
-    val shown = if (route == Routes.GROWTH) Routes.MILESTONES else route
-    val tab = if (shown in tabs) shown else Routes.HOME
-    if (tab != shown && active) LaunchedEffect(route, selected.id) { nav.selectTab(Routes.HOME) }
+private fun Notebook(app: MahdApp, nav: Navigator, profiles: List<Profile>, selected: Profile, route: String, active: Boolean) {
+    val pages = pagesFor(selected)
+    val open = if (route in pages) route else Routes.HOME
+    if (open != route && active) LaunchedEffect(route, selected.id) { nav.selectTab(Routes.HOME) }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { ProfileSwitcher(app, nav, profiles, selected) },
-                actions = {
-                    IconButton(onClick = { nav.push(Routes.SETTINGS) }) {
-                        AppIcon(R.drawable.ic_settings, stringResource(R.string.settings_title))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-            )
-        },
-        bottomBar = {
-            // Material 3 Expressive's short navigation bar: a slimmer bar with a pill behind the current tab.
-            ShortNavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                tabs.forEach { t ->
-                    ShortNavigationBarItem(
-                        selected = t == tab,
-                        onClick = { nav.selectTab(t) },
-                        icon = { AppIcon(tabIcon(t), null) },
-                        label = { Text(stringResource(tabLabel(t)), maxLines = 1) },
-                        colors = ShortNavigationBarItemDefaults.colors(
-                            selectedIndicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                        ),
-                    )
-                }
-            }
-        },
-    ) { padding ->
-        // Material's fade through between tabs, and between profiles.
-        AnimatedContent(
-            targetState = TabPage(tab, selected.id),
-            modifier = Modifier.padding(padding).fillMaxSize(),
-            transitionSpec = { fadeThrough() },
-            label = "tab",
-        ) { page ->
-            // The page going away keeps showing its own profile.
-            val profile = profiles.firstOrNull { it.id == page.profileId }
-            Box(Modifier.fillMaxSize()) {
-                if (profile != null) {
-                    when (page.tab) {
+    Column(Modifier.fillMaxSize().background(LocalNotebook.current.cover)) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            PagesUnder()
+            TurningPages(NotebookLeaf(open, selected.id), profiles) { leaf ->
+                // The page going away keeps showing its own profile.
+                val profile = profiles.firstOrNull { it.id == leaf.profileId } ?: return@TurningPages
+                NotebookSheet(header = { PageHeader(app, nav, profiles, profile) }) {
+                    when (leaf.route) {
                         Routes.HOME -> HomeScreen(app, profile, profiles, nav)
                         Routes.PREGNANCY -> PregnancyScreen(app, profile, nav, initialWeek = null, standalone = false)
                         Routes.VACCINES -> VaccinesScreen(app, profile)
-                        Routes.MILESTONES -> SkillsAndGrowth(app, profile, nav, growth = route == Routes.GROWTH)
+                        Routes.MILESTONES -> MilestonesScreen(app, profile)
+                        Routes.GROWTH -> GrowthScreen(app, profile)
+                        Routes.INDEX -> IndexScreen(app, profile, nav)
                         Routes.PHOTOS -> PhotosScreen(app, profile, nav)
                     }
                 }
             }
         }
+        Tabs(app, selected, open, nav)
     }
 }
 
-private fun tabIcon(tab: String): Int = when (tab) {
-    Routes.PREGNANCY -> R.drawable.ic_pregnancy
-    Routes.VACCINES -> R.drawable.ic_vaccine
-    // The tab holds skills and growth, and is named النمو (owner's choice) with the growth chart icon.
-    Routes.MILESTONES -> R.drawable.ic_growth
-    Routes.PHOTOS -> R.drawable.ic_photos
-    else -> R.drawable.ic_home
-}
-
-private fun tabLabel(tab: String): Int = when (tab) {
-    Routes.PREGNANCY -> R.string.tab_pregnancy
-    Routes.VACCINES -> R.string.tab_vaccines
-    Routes.MILESTONES -> R.string.tab_growth
-    Routes.PHOTOS -> R.string.tab_photos
-    else -> R.string.tab_home
-}
-
 /**
- * A profile's picture: for a pregnancy, a moon lit as far as the pregnancy has come (week / 40);
- * for a child, the first letter of the name on a soft disc.
+ * Turns from one page to another like an Arabic notebook, bound on the right: going on, the open page lifts by its left
+ * edge and swings over to the spine, uncovering the next; going back, the earlier page swings down over this one.
  */
 @Composable
-fun ProfileAvatar(profile: Profile, size: Dp = 36.dp) {
+private fun TurningPages(open: NotebookLeaf, profiles: List<Profile>, content: @Composable (NotebookLeaf) -> Unit) {
+    /** Where a page lies in the notebook; each profile's pages follow the last one's. */
+    fun place(leaf: NotebookLeaf): Int {
+        val i = profiles.indexOfFirst { it.id == leaf.profileId }
+        return i * 10 + (profiles.getOrNull(i)?.let { pagesFor(it).indexOf(leaf.route) } ?: 0)
+    }
+    val turning = updateTransition(open, label = "page")
+    val firstPlace = remember { place(open) }
+    turning.AnimatedContent(
+        modifier = Modifier.fillMaxSize(),
+        transitionSpec = {
+            // Earlier pages lie on top. Both stay until the page has turned; nothing fades.
+            ContentTransform(
+                EnterTransition.None,
+                ExitTransition.KeepUntilTransitionsFinished,
+                targetContentZIndex = (firstPlace - place(targetState)).toFloat(),
+                sizeTransform = null,
+            )
+        },
+    ) { leaf ->
+        val ends = turning.segment
+        val other = if (leaf == ends.targetState) ends.initialState else ends.targetState
+        val turnsOver = place(leaf) < place(other)
+        val turned by this.transition.animateFloat(
+            transitionSpec = { tween(PAGE_TURN_MS, easing = FastOutSlowInEasing) },
+            label = "turn",
+        ) { if (it != EnterExitState.Visible && turnsOver) 1f else 0f }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    // Seen from the foot of the page: the foot stays level, right above the tabs, and the lifted edge only
+                    // grows upwards. (Seen from the middle, its lower corner came out under the tabs.)
+                    transformOrigin = TransformOrigin(1f, 1f)
+                    cameraDistance = 70f * density // from far off, so it hardly grows
+                    rotationY = 90f * turned
+                }
+                .drawWithContent {
+                    drawContent()
+                    // The page darkens as it turns away from the light.
+                    if (turned > 0f) drawRect(Color.Black, topLeft = Offset(PAGE_EDGE.toPx(), 0f), alpha = 0.22f * turned)
+                },
+        ) { content(leaf) }
+    }
+}
+
+/** At the top of every page: whose notebook it is, and the way to the danger signs. */
+@Composable
+private fun RowScope.PageHeader(app: MahdApp, nav: Navigator, profiles: List<Profile>, profile: Profile) {
+    Box(Modifier.weight(1f)) { ProfileSwitcher(app, nav, profiles, profile) }
+    val red = LocalNotebook.current.red
+    HeaderButton(onClick = { nav.push(if (profile.isPregnancy) Routes.DANGER_SIGNS else Routes.CHILD_DANGER_SIGNS) }, line = red) {
+        AppIcon(R.drawable.ic_warning, null, Modifier.size(20.dp), tint = red)
+        Text(stringResource(R.string.emergency_link), color = red, style = NotebookType.label, maxLines = 1)
+    }
+}
+
+/** The paper tabs. Each carries its own moon, as full as that page is: doses given, skills mastered, weeks gone. */
+@Composable
+private fun Tabs(app: MahdApp, profile: Profile, open: String, nav: Navigator) {
+    val today = LocalToday.current
+    val book = LocalNotebook.current
+    val marked = if (open == Routes.PHOTOS) Routes.INDEX else open
+
+    @Composable
+    fun tab(route: String, label: Int, color: Color, icon: @Composable () -> Unit) =
+        PaperTab(stringResource(label), route == marked, color, onClick = { nav.selectTab(route) }, icon)
+
+    val tonight = remember(today) { MoonSky.evening(today) }
+    val home = tab(Routes.HOME, R.string.tab_home, book.tabs[0]) { SmallMoon(tonight, book.sun, size = TAB_MOON, sky = true) }
+    val index = tab(Routes.INDEX, R.string.tab_index, book.tabs[4]) { WrittenLines(Modifier.size(TAB_MOON)) }
+
+    @Composable
+    fun moon(share: Float, pencil: Pencil) = SmallMoon(MoonSky.phaseFor(share), pencil, size = TAB_MOON)
+
+    val tabs = if (profile.isPregnancy) {
+        val weeks = profile.dueDate?.let { PregnancyMath.gestationalAge(it, today).weeks } ?: 0
+        listOf(home, tab(Routes.PREGNANCY, R.string.tab_pregnancy, book.tabs[1]) { moon(weeks / 40f, book.rose) }, index)
+    } else {
+        val birth = profile.birthDate ?: today
+        val records by remember(profile.id) { app.repository.childRecords(profile.id) }.collectAsState(initial = null)
+        val doses = records?.let { VaccinePlanner.summary(VaccinePlanner.plan(app.content.vaccines, birth, it.doses, today, it.skipped)).progress } ?: 0f
+        val skills = records?.let { r ->
+            val reached = MilestoneFocus.revealed(app.content.milestones, ChildAge.referenceMonths(birth, profile.weeksAtBirth, today))
+            if (reached.isEmpty()) 0f else reached.count { r.answers[it.item.id] == MilestoneAnswer.YES } / reached.size.toFloat()
+        } ?: 0f
+        listOf(
+            home,
+            tab(Routes.VACCINES, R.string.tab_vaccines, book.tabs[1]) { moon(doses, book.rose) },
+            tab(Routes.MILESTONES, R.string.tab_milestones, book.tabs[2]) { moon(skills, book.gold) },
+            // Growth is not something to complete: its moon is full once there is a measurement, empty before.
+            tab(Routes.GROWTH, R.string.tab_growth, book.tabs[3]) { moon(if (records?.growth.isNullOrEmpty()) 0f else 1f, book.teal) },
+            index,
+        )
+    }
+    PaperTabs(tabs, paper = book.paper, Modifier.navigationBarsPadding())
+}
+
+private val TAB_MOON = 26.dp
+
+/** A profile's mark: the pregnancy's moon, as full as it has come (week / 40), or a pencil ring with the child's first letter. */
+@Composable
+fun ProfileMark(profile: Profile, size: Dp = 32.dp) {
     if (profile.isPregnancy) {
         val today = LocalToday.current
         val weeks = profile.dueDate?.let { PregnancyMath.gestationalAge(it, today).weeks } ?: 0
-        Box(
-            Modifier.size(size).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            MoonPhase(weeks / 40f, size = size * 0.62f, animate = false)
-        }
+        SmallMoon(MoonSky.phaseFor(weeks / 40f), LocalNotebook.current.rose, size = size)
     } else {
-        Box(
-            Modifier.size(size).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                profileName(profile).trim().take(1),
-                style = if (size >= 44.dp) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
+        Box(contentAlignment = Alignment.Center) {
+            EmptyMoon(size = size)
+            Text(profileName(profile).trim().take(1), color = LocalNotebook.current.ink, style = NotebookType.hint)
         }
     }
 }
@@ -406,33 +473,27 @@ fun ProfileAvatar(profile: Profile, size: Dp = 36.dp) {
 fun profileName(profile: Profile): String =
     profile.name.ifBlank { stringResource(if (profile.isPregnancy) R.string.default_pregnancy_name else R.string.default_child_name) }
 
-/** The name in the top bar; tapping it lists all profiles and lets the mother add another one. */
+/** The name at the top of the page; tapping it lists all profiles and lets the mother add another one. */
 @Composable
 private fun ProfileSwitcher(app: MahdApp, nav: Navigator, profiles: List<Profile>, selected: Profile) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Row(
-            Modifier
-                .clip(RoundedCornerShape(50))
-                .clickable { open = true }
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // The picture and name of the new profile fade in with its page.
-            Crossfade(targetState = selected, animationSpec = AppMotion.slowEffects(), label = "profile") { p ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ProfileAvatar(p)
-                    Spacer(Modifier.width(10.dp))
-                    Text(profileName(p), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge)
-                }
-            }
-            AppIcon(R.drawable.ic_expand, stringResource(R.string.switch_profile))
+        HeaderButton(onClick = { open = true }) {
+            Text(
+                profileName(selected),
+                Modifier.weight(1f, fill = false),
+                color = LocalNotebook.current.ink,
+                style = NotebookType.name,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            AppIcon(R.drawable.ic_expand, stringResource(R.string.switch_profile), tint = LocalNotebook.current.ink)
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, border = BorderStroke(1.3.dp, LocalNotebook.current.frame)) {
             profiles.forEach { p ->
                 DropdownMenuItem(
-                    text = { Text(profileName(p)) },
-                    leadingIcon = { ProfileAvatar(p, size = 28.dp) },
+                    text = { Text(profileName(p), style = NotebookType.label) },
+                    leadingIcon = { ProfileMark(p) },
                     trailingIcon = if (p.id == selected.id) ({ AppIcon(R.drawable.ic_check, null) }) else null,
                     onClick = {
                         open = false
@@ -443,12 +504,12 @@ private fun ProfileSwitcher(app: MahdApp, nav: Navigator, profiles: List<Profile
             }
             HorizontalDivider()
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.add_pregnancy)) },
+                text = { Text(stringResource(R.string.add_pregnancy), style = NotebookType.label) },
                 leadingIcon = { AppIcon(R.drawable.ic_add, null) },
                 onClick = { open = false; nav.push(Routes.ADD_PREGNANCY) },
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.add_child)) },
+                text = { Text(stringResource(R.string.add_child), style = NotebookType.label) },
                 leadingIcon = { AppIcon(R.drawable.ic_add, null) },
                 onClick = { open = false; nav.push(Routes.ADD_CHILD) },
             )

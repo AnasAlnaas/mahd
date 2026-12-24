@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import ly.mahd.app.ui.theme.LocalStatusColors
@@ -29,7 +30,7 @@ private const val DURATION_MS = 900
  * Not clipped, so the sparks may fly a little outside the row they belong to.
  */
 @Composable
-fun SparkBurst(trigger: Int, origin: () -> Offset?, modifier: Modifier = Modifier) {
+fun SparkBurst(trigger: Int, origin: DrawScope.() -> Offset?, modifier: Modifier = Modifier) {
     val progress = remember { Animatable(1f) }
     LaunchedEffect(trigger) {
         if (trigger > 0) {

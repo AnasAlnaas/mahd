@@ -70,12 +70,45 @@
     <string name="age_newborn">مولود اليوم</string>
 
     <!-- Tabs and top bar -->
-    <string name="tab_home">الرئيسية</string>
+    <string name="tab_home">اليوم</string>
     <string name="tab_pregnancy">حملي</string>
     <string name="tab_vaccines">التطعيمات</string>
     <string name="tab_growth">النمو</string>
     <string name="tab_milestones">المهارات</string>
     <string name="tab_photos">الصور</string>
+    <string name="tab_index">الفهرس</string>
+    <!-- At the top of every page: opens the danger signs. -->
+    <string name="emergency_link">الطوارئ</string>
+    <!-- The index: the pages without a tab of their own. -->
+    <string name="index_photos_last">آخر صورة: %1$s</string>
+    <string name="index_photos_none">لا توجد صور بعد</string>
+    <string name="index_add">إضافة حمل أو طفل</string>
+    <string name="index_settings_hint">المظهر والتذكيرات والنسخة الاحتياطية</string>
+    <!-- Home: tonight's moon, and the full moons since the birth. -->
+    <string name="home_tonight">الليلة</string>
+    <string name="home_moon_tonight">القمر الليلة، مضاء منه %1$s بالمئة</string>
+    <string name="home_moon_on">القمر ليلة %1$s، مضاء منه %2$s بالمئة</string>
+    <string name="home_birth_night">ليلة الولادة</string>
+    <string name="home_birth_moon">هكذا كان القمر في تلك الليلة</string>
+    <string name="home_full_moon_number">القمر المكتمل رقم %1$s منذ الولادة</string>
+    <string name="home_nights_hint">المسي أي قمر لتري ليلته</string>
+    <string name="home_pregnancy_moon">قمر الحمل: الأسبوع %1$s من 40</string>
+    <plurals name="full_moons_since_birth">
+        <item quantity="zero">لم يكتمل القمر بعد منذ الولادة</item>
+        <item quantity="one">اكتمل القمر مرة واحدة منذ الولادة</item>
+        <item quantity="two">اكتمل القمر مرتين منذ الولادة</item>
+        <item quantity="few">اكتمل القمر %1$s مرات منذ الولادة</item>
+        <item quantity="many">اكتمل القمر %1$s مرة منذ الولادة</item>
+        <item quantity="other">اكتمل القمر %1$s مرة منذ الولادة</item>
+    </plurals>
+    <plurals name="full_moons_until">
+        <item quantity="zero">قبل أن يكتمل القمر</item>
+        <item quantity="one">أي بعد قمر واحد</item>
+        <item quantity="two">أي بعد قمرين</item>
+        <item quantity="few">أي بعد %1$s أقمار</item>
+        <item quantity="many">أي بعد %1$s قمرًا</item>
+        <item quantity="other">أي بعد %1$s قمر</item>
+    </plurals>
     <string name="settings_title">الإعدادات</string>
     <string name="switch_profile">تغيير الطفل أو الحمل</string>
     <string name="add_pregnancy">إضافة حمل</string>
@@ -133,7 +166,7 @@
 
     <!-- Baby born -->
     <string name="baby_born_title">وصل طفلي</string>
-    <string name="baby_born_congrats">ألف مبروك!</string>
+    <string name="baby_born_congrats">مبارك ما رزقكم الله!</string>
     <string name="baby_born_text">أدخلي بيانات طفلك لتتحوّل هذه المتابعة من متابعة الحمل إلى متابعة الطفل: التطعيمات والنمو والمهارات.</string>
     <string name="baby_born_weeks">وُلد في الأسبوع %1$s من الحمل.</string>
     <string name="baby_born_premature_note">بما أنه وُلد قبل الأسبوع 37، سنستخدم «العمر المصحَّح» للمهارات والنمو حتى عمر سنتين.</string>
@@ -222,6 +255,9 @@
     <string name="routine_title">برنامج اليوم</string>
     <string name="routine_day_title">برنامج يوم %1$s</string>
     <string name="routine_hint">نفّذي التمارين بالترتيب: صور التمرين الحالي أمامكِ، فإذا أنهيتِه اضغطي عليه لينتقل البرنامج إلى التالي. وللرجوع إلى التمرين السابق اضغطي عليه.</string>
+    <!-- What a tap on the current exercise does, and on the one just done -->
+    <string name="routine_step_done">أنهيته</string>
+    <string name="routine_undo">تراجع</string>
     <string name="routine_all_done">أحسنتِ، أنهيتِ تمارين هذا اليوم كلها.</string>
     <string name="routine_missed">إذا فاتكِ يوم فلا بأس؛ تابعي في اليوم التالي دون مضاعفة التمارين. ومع اقتراب الولادة خفّفي الشدّة عند التعب، وركّزي على التنفّس.</string>
     <string name="routine_home">برنامج اليوم: %1$s من %2$s</string>
@@ -234,7 +270,6 @@
     <string name="days_until_due">باقي %1$s على موعد الولادة (%2$s)</string>
     <string name="due_today">اليوم هو موعد الولادة المتوقع</string>
     <string name="past_due">مضى على موعد الولادة %1$s. تابعي مع طبيبتك.</string>
-    <string name="trimester_label">%1$s</string>
     <string name="trimester_short_1">الثلث الأول</string>
     <string name="trimester_short_2">الثلث الثاني</string>
     <string name="trimester_short_3">الأخير</string>
@@ -249,7 +284,6 @@
     <string name="danger_signs_intro">إذا ظهرت عليك أي علامة من هذه العلامات، اذهبي إلى أقرب مستشفى أو اتصلي بالإسعاف فورًا، حتى في الليل.</string>
     <string name="danger_signs_footer">ثقي بإحساسك: إذا شعرتِ أن شيئًا ليس على ما يرام، راجعي الطبيب حتى لو لم يكن في هذه القائمة.</string>
     <string name="child_danger_signs_title">متى تذهبين بطفلك إلى الطوارئ فورًا؟</string>
-    <string name="child_danger_signs_teaser">علامات الخطر عند الطفل: حرارة عند رضيع صغير، صعوبة في التنفس، جفاف… اعرفيها جيدًا.</string>
     <string name="child_danger_signs_intro">إذا ظهرت على طفلك أي علامة من هذه العلامات، اذهبي به فورًا إلى أقرب مستشفى أو طوارئ أطفال، حتى في الليل.</string>
 
     <!-- Pregnancy weeks -->
@@ -265,20 +299,17 @@
     <string name="section_tip">نصيحة الأسبوع</string>
 
     <!-- Home: child -->
-    <string name="child_age_title">عمر %1$s</string>
     <string name="born_on">تاريخ الميلاد: %1$s</string>
     <string name="age_in_days">بالأيام: %1$s</string>
     <string name="due_on">موعد الولادة: %1$s</string>
     <string name="corrected_age_line">العمر المصحَّح: %1$s</string>
     <string name="corrected_age_before_term">العمر المصحَّح: قبل موعد الولادة المتوقع (باقي %1$s)</string>
-    <string name="greeting_morning">صباح الخير</string>
-    <string name="greeting_evening">مساء الخير</string>
     <string name="count_of_total">%1$s من %2$s</string>
     <string name="advice_title_quran">من هدي القرآن</string>
     <string name="advice_title_hadith">من هدي النبي ﷺ</string>
     <string name="advice_title_fact">معلومة علمية</string>
     <!-- Why today's item was chosen, after its kind on the Home card: "معلومة علمية · في الصيف". -->
-    <string name="advice_reason_ramadan">رمضان كريم</string>
+    <string name="advice_reason_ramadan">رمضان مبارك</string>
     <string name="advice_reason_ramadan_last_ten">العشر الأواخر</string>
     <string name="advice_reason_eid_fitr">عيد فطر مبارك</string>
     <string name="advice_reason_dhul_hijjah_ten">العشر من ذي الحجة</string>
@@ -300,10 +331,10 @@
     <string name="holiday_mawlid">المولد النبوي</string>
     <string name="holiday_hijri_new_year">رأس السنة الهجرية</string>
     <string name="holiday_revolution">ذكرى ثورة 17 فبراير</string>
-    <string name="holiday_labour">عيد العمال</string>
+    <string name="holiday_labour">يوم العمال</string>
     <string name="holiday_martyrs">يوم الشهيد</string>
     <string name="holiday_liberation">يوم التحرير</string>
-    <string name="holiday_independence">عيد الاستقلال</string>
+    <string name="holiday_independence">يوم الاستقلال</string>
     <string name="advice_switch">آية أو حديث مرتين في الأسبوع</string>
     <string name="advice_switch_hint">نصيحة من القرآن الكريم أو من صحيحي البخاري ومسلم، تناسب حملكِ أو عمر طفلكِ، وتصلكِ أيضًا في أول يوم من رمضان ومن كل عيد.</string>
     <string name="latest_measurement_on">آخر قياس (%1$s)</string>
@@ -315,18 +346,13 @@
     <string name="tile_vaccine_done_label">التطعيمات</string>
     <string name="tile_milestones_label">مهارات ظهرت</string>
     <string name="tile_weight_value">%1$s كغ</string>
-    <string name="tile_weight_label">آخر وزن</string>
-    <string name="tile_weight_none">أضيفي قياسًا</string>
     <string name="next_vaccine_title">التطعيمة القادمة</string>
+    <string name="late_vaccine_title">تطعيمة متأخرة</string>
     <string name="all_vaccines_done">أحسنتِ! تم تسجيل كل التطعيمات في الجدول.</string>
     <string name="vaccine_in_days">باقي %1$s</string>
     <string name="vaccine_today">موعدها اليوم</string>
     <string name="vaccine_late_days">مضى على موعدها %1$s</string>
-    <string name="milestones_card_title">مهارات %1$s</string>
     <string name="milestones_progress">ظهرت %1$s من أصل %2$s</string>
-    <string name="milestones_not_yet_count">مهارات لم تظهر بعد: %1$s</string>
-    <string name="growth_card_title">النمو</string>
-    <string name="growth_card_empty">لم تُسجَّل أي قياسات بعد. سجّلي الوزن والطول بعد كل زيارة للطبيب.</string>
     <string name="last_weight">آخر وزن: %1$s كغ (%2$s)</string>
     <string name="tip_of_the_day">فكرة لليوم</string>
     <string name="growth_band_normal">ضمن المعدل الطبيعي</string>
@@ -336,9 +362,11 @@
     <string name="growth_band_very_high">أعلى بكثير من المعتاد</string>
 
     <!-- Vaccines -->
-    <string name="vaccines_title">جدول التطعيمات</string>
-    <string name="vaccines_intro">اضغطي على التطعيمة عند أخذها لتسجيلها. سنذكّرك قبل كل موعد.</string>
-    <string name="vaccines_draft_notice">مسودة: يجب مطابقة هذا الجدول مع المركز الوطني لمكافحة الأمراض قبل النشر. اتبعي دائمًا ما يقوله مركز التطعيم.</string>
+    <string name="vaccines_moon">قمر التطعيمات: سُجّل %1$s من %2$s</string>
+    <string name="vaccines_moon_hint">يكتمل القمر مع آخر جرعة</string>
+    <string name="vaccines_late_question">هل أُعطيت ولم تُسجَّل هنا؟</string>
+    <string name="vaccines_record_past">سجّلي كل ما سبق</string>
+    <string name="vaccines_draft_notice">هذا الجدول مسودة. اتبعي دائمًا ما يقوله مركز التطعيم.</string>
     <string name="vaccines_source">المصدر: %1$s</string>
     <string name="dose_given_on">أُعطيت في %1$s</string>
     <string name="change_date">تغيير التاريخ</string>
@@ -356,16 +384,20 @@
     <string name="vaccine_summary_late">متأخر: %1$s</string>
     <string name="vaccine_summary_hint">اضغطي على أي تطعيمة لتسجيلها أو لتعديلها.</string>
     <string name="visit_expand">عرض التفاصيل</string>
+    <string name="visit_fold">إخفاء التفاصيل</string>
+    <string name="vaccines_visits_title">المواعيد</string>
+    <!-- What tapping a dose does -->
+    <string name="dose_record">تسجيل</string>
     <string name="dose_skipped">سُجّلت «لا ينطبق»: لن نذكّرك بها.</string>
     <string name="dose_expired">فات الوقت المسموح لها (بعد عمر %1$s لا تُعطى).</string>
     <string name="dose_skipped_dialog_text">سُجّلت هذه الجرعة «لا ينطبق»، فلا تُحسب متأخرة ولا نذكّرك بها.</string>
-    <string name="record_as_given">سجّلتها كمُعطاة</string>
+    <string name="record_as_given">بل أُعطيت</string>
     <string name="undo_skip">إلغاء التخطّي</string>
     <string name="skip_remaining">تخطّي الباقي</string>
     <string name="skip_confirm_title">تخطّي الجرعات المتبقية؟</string>
     <string name="skip_confirm_text">ستُسجَّل هذه الجرعات «لا ينطبق» ولن نذكّرك بها. اختاري هذا فقط إذا قال الطبيب إنها لم تعد مطلوبة، أو فات وقتها. يمكنك التراجع في أي وقت.</string>
     <string name="skip_confirm_button">تخطّي</string>
-    <string name="mark_upto_given">سجّلي كل التطعيمات حتى هذه التطعيمة كمُعطاة</string>
+    <string name="mark_upto_given">سجّلي هذه وكل ما قبلها</string>
     <string name="upto_confirm_title">تسجيل كل التطعيمات السابقة؟</string>
     <string name="upto_confirm_text">سنسجّل كل التطعيمات غير المسجّلة حتى «%1$s» كأنها أُعطيت في موعدها، وهي تواريخ تقريبية. يمكنك تعديل أي تاريخ بعد ذلك.</string>
     <string name="upto_confirm_button">سجّلي الكل</string>
@@ -373,7 +405,7 @@
     <!-- Growth -->
     <string name="indicator_weight">الوزن</string>
     <string name="indicator_length">الطول</string>
-    <string name="indicator_head">محيط الرأس</string>
+    <string name="indicator_head">الرأس</string>
     <string name="chart_title_weight">الوزن حسب العمر</string>
     <string name="chart_title_length">الطول حسب العمر</string>
     <string name="chart_title_head">محيط الرأس حسب العمر</string>
@@ -386,7 +418,6 @@
     <string name="latest_measurement">آخر قياس: %1$s %2$s (%3$s)</string>
     <string name="percentile_plain">قياس طفلك أكبر من قياس حوالي %1$s%% من الأطفال في نفس العمر.</string>
     <string name="growth_preterm_note">أُخذ هذا القياس قبل الموعد المتوقع للولادة، ولا تنطبق عليه منحنيات منظمة الصحة العالمية (فهي للأطفال المولودين في موعدهم). اسألي طبيب الأطفال، فهناك منحنيات خاصة بالخُدّج.</string>
-    <string name="growth_preterm_note_short">القياس قبل الموعد المتوقع للولادة: اسألي الطبيب عن منحنى الخُدّج.</string>
     <string name="growth_see_doctor">ناقشي هذا القياس مع طبيب الأطفال في الزيارة القادمة. قياس واحد لا يكفي للحكم، والمهم هو اتجاه النمو مع الوقت.</string>
     <string name="growth_out_of_range">هذا العمر خارج نطاق المنحنيات (من الولادة إلى 5 سنوات).</string>
     <string name="add_measurement">إضافة قياس</string>
@@ -445,7 +476,6 @@
     <string name="photos_exported">تم حفظ %1$s في معرض الهاتف (ألبوم Atwar)</string>
     <string name="photos_export_failed">تعذّر حفظ الصور في المعرض</string>
     <string name="photo_birth_day">يوم الولادة</string>
-    <string name="photo_date">التُقطت في %1$s</string>
     <string name="photo_weight">الوزن في تلك الأيام: %1$s كغ</string>
     <string name="photo_change_date">تغيير التاريخ</string>
     <string name="photo_compare_with">مقارنة بصورة أخرى</string>
@@ -551,6 +581,30 @@
     <string name="notify_new_week_title">بدأ الأسبوع %1$s من حملك</string>
     <string name="notify_new_week_text">اكتشفي ما الجديد عند طفلك هذا الأسبوع.</string>
     <string name="notify_vaccine_title">تطعيمة %1$s</string>
+    <string name="notify_new_third_title">الأسبوع %1$s: بدأ %2$s</string>
+    <string name="trimester_last">الثلث الأخير</string>
+    <!-- Gentle moments, one a day at most (logic/MomentRules). %1$s in a title is the child's name; no verb agrees with it. -->
+    <string name="moments_switch">محطات طفلك وحملك</string>
+    <string name="moments_switch_hint">اكتمال الأربعين، وشهر جديد من عمره، ومهارات جديدة، وأول الطعام، وتذكير بالقياس، وصورة ليلة اكتمال القمر، وحقيبة المستشفى. رسالة واحدة منها في اليوم على الأكثر.</string>
+    <string name="moments_channel_about">شهر جديد، ومهارات جديدة، والقياس، والصور، وحقيبة المستشفى</string>
+    <string name="advice_channel_name">آيات وأحاديث ومعلومات</string>
+    <string name="advice_channel_about">آية أو حديث مرتين في الأسبوع، ومعلومة علمية يوم الأحد</string>
+    <string name="facts_switch">معلومة علمية كل يوم أحد</string>
+    <string name="facts_switch_hint">معلومة قصيرة مع مصدرها، تناسب حملكِ أو عمر طفلكِ.</string>
+    <string name="moment_forty_title">اكتملت أربعون يومًا</string>
+    <string name="moment_forty_text">مرّت أربعون يومًا على الولادة، والحمد لله على سلامتكِ. لا تنسي فحصكِ في الأسبوع السادس.</string>
+    <string name="moment_skills_title">مهارات جديدة: %1$s</string>
+    <string name="moment_skills_text">فُتحت قائمة مهارات %1$s. راقبيها في الأيام القادمة، وسجّلي ما ترينه منها.</string>
+    <string name="moment_foods_title">حان وقت أول الطعام</string>
+    <string name="moment_foods_text">%1$s: العمر الآن 6 أشهر. اقرئي كيف تكون البداية وما الذي يُقدَّم أولًا، مع استمرار الرضاعة.</string>
+    <string name="moment_age_title">شهر جديد مع %1$s</string>
+    <string name="moment_age_text">العمر الآن %1$s، ما شاء الله. %2$s.</string>
+    <string name="moment_bag_text">باقي %1$s على موعد الولادة. جهّزيها على مهل: %2$s.</string>
+    <string name="moment_moon_title">الليلة يكتمل القمر</string>
+    <string name="moment_moon_text">موعد جميل لصورة جديدة مع %1$s. ضعيها في الألبوم، وقارنيها بصورة سابقة لتري الفرق.</string>
+    <string name="moment_measure_title">قياس جديد: %1$s</string>
+    <string name="moment_measure_text">مضى على آخر قياس %1$s. سجّلي الوزن والطول ليكتمل منحنى النمو.</string>
+    <string name="moment_measure_first">لا يوجد أي قياس بعد. سجّلي الوزن والطول، ولو من بطاقة المركز الصحي، ليظهر منحنى النمو.</string>
     <string name="notify_private_title">لديك تذكير من أطوار</string>
     <string name="notify_vaccine_soon">%1$s: باقي %2$s على الموعد.</string>
     <string name="notify_vaccine_today">%1$s: موعدها اليوم.</string>

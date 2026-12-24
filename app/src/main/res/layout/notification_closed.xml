@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A closed notification: a strip of the page. The paper goes on where the picture ends. -->
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/note_strip"
+    android:layout_width="match_parent"
+    android:layout_height="48dp"
+    android:background="@drawable/note_paper"
+    android:scaleType="fitEnd" />

@@ -12,34 +12,28 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -53,16 +47,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import java.io.File
+import java.io.InputStream
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -73,28 +74,39 @@ import ly.mahd.app.data.Photo
 import ly.mahd.app.data.PhotoStore
 import ly.mahd.app.data.Profile
 import ly.mahd.app.logic.ChildAge
+import ly.mahd.app.logic.MoonSky
 import ly.mahd.app.logic.PhotoRules
 import ly.mahd.app.ui.Navigator
 import ly.mahd.app.ui.Routes
-import ly.mahd.app.ui.components.AppCard
-import ly.mahd.app.ui.components.ExpressiveButton
+import ly.mahd.app.ui.components.BlankLine
+import ly.mahd.app.ui.components.ButtonRow
+import ly.mahd.app.ui.components.ConfirmSlip
+import ly.mahd.app.ui.components.DatePickerPopup
 import ly.mahd.app.ui.components.FadeInImage
+import ly.mahd.app.ui.components.FrameBox
+import ly.mahd.app.ui.components.LocalToday
+import ly.mahd.app.ui.components.NotebookList
+import ly.mahd.app.ui.components.NotebookPage
+import ly.mahd.app.ui.components.NotebookScreen
+import ly.mahd.app.ui.components.PaperCalendar
+import ly.mahd.app.ui.components.PenButton
+import ly.mahd.app.ui.components.Remark
+import ly.mahd.app.ui.components.SectionTitle
+import ly.mahd.app.ui.components.SmallMoon
+import ly.mahd.app.ui.components.WideButton
+import ly.mahd.app.ui.components.Written
 import ly.mahd.app.ui.components.fold
+import ly.mahd.app.ui.components.grown
 import ly.mahd.app.ui.components.pressScale
 import ly.mahd.app.ui.components.unfold
-import ly.mahd.app.ui.theme.AppMotion
-import ly.mahd.app.ui.theme.LocalSurfaces
-import ly.mahd.app.ui.components.ConfirmDialog
-import ly.mahd.app.ui.components.DatePickerPopup
-import ly.mahd.app.ui.components.EmptyState
-import ly.mahd.app.ui.components.LocalToday
-import ly.mahd.app.ui.components.SubScreen
+import ly.mahd.app.ui.components.wholeLines
 import ly.mahd.app.ui.profileName
+import ly.mahd.app.ui.theme.AppMotion
+import ly.mahd.app.ui.theme.LocalNotebook
+import ly.mahd.app.ui.theme.NotebookType
+import ly.mahd.app.ui.theme.notebookColors
 import ly.mahd.app.util.Format
 import ly.mahd.app.util.ShareCard
-import java.io.File
-import java.io.InputStream
-import java.time.LocalDate
 
 /** How many pictures can be picked from the gallery at once. */
 private const val MAX_PICK = 20
@@ -159,19 +171,16 @@ fun PhotosScreen(app: MahdApp, profile: Profile, nav: Navigator) {
         if (granted) export() else showToast(context, R.string.photos_export_failed)
     }
 
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(104.dp),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ExpressiveButton(
+    val violet = LocalNotebook.current.violet
+    NotebookList {
+        item(key = "add") {
+            Column {
+                ButtonRow {
+                    PenButton(
+                        stringResource(R.string.photos_take),
                         enabled = !busy,
                         modifier = Modifier.weight(1f),
+                        color = violet.text,
                         onClick = {
                             try {
                                 cameraFile.parentFile?.mkdirs()
@@ -180,82 +189,112 @@ fun PhotosScreen(app: MahdApp, profile: Profile, nav: Navigator) {
                                 showToast(context, R.string.photos_no_camera)
                             }
                         },
-                    ) { Text(stringResource(R.string.photos_take)) }
-                    ExpressiveButton(
-                        tonal = true,
+                    )
+                    PenButton(
+                        stringResource(R.string.photos_pick),
+                        filled = false,
                         enabled = !busy,
                         modifier = Modifier.weight(1f),
                         onClick = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    ) { Text(stringResource(R.string.photos_pick)) }
+                    )
                 }
-                // The "adding" line and the compare button unfold in place instead of pushing the grid down at once.
+                // The "adding" line and the compare button unfold in place instead of pushing the photos down at once.
                 AnimatedVisibility(visible = busy, enter = unfold(), exit = fold()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.photos_adding), style = MaterialTheme.typography.bodyMedium)
-                        LinearProgressIndicator(Modifier.fillMaxWidth())
-                    }
+                    Written(stringResource(R.string.photos_adding), style = NotebookType.entry)
                 }
                 AnimatedVisibility(visible = photos.size >= 2, enter = unfold(), exit = fold()) {
-                    ExpressiveButton(onClick = { nav.push(Routes.compare(null)) }, modifier = Modifier.fillMaxWidth(), tonal = true) {
-                        Text(stringResource(R.string.photos_compare))
-                    }
+                    WideButton(stringResource(R.string.photos_compare), onClick = { nav.push(Routes.compare(null)) }, filled = false)
                 }
             }
         }
-        if (photos.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                EmptyState(stringResource(R.string.photos_empty, profileName(profile)))
+        if (photos.isEmpty()) item(key = "empty") { Written(stringResource(R.string.photos_empty, profileName(profile))) }
+        // New photos fade in and the others glide to make room; a deleted one fades away.
+        items(photos.asReversed().chunked(2), key = { it.first().id }) { pair ->
+            Row(
+                Modifier
+                    .animateItem(AppMotion.slowEffects(), AppMotion.defaultSpatial(), AppMotion.defaultEffects())
+                    .wholeLines()
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                pair.forEach { photo ->
+                    val source = remember { MutableInteractionSource() }
+                    PhotoPrint(
+                        app.photos, photo, photoAge(res, birth, photo.date), minSidePx = 480,
+                        Modifier.weight(1f).pressScale(source, pressedScale = 0.96f),
+                        imageModifier = Modifier.aspectRatio(1f),
+                        onClick = { nav.push(Routes.photo(photo.id)) },
+                        source = source,
+                    )
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
-        // New photos fade in and the others glide to make room; a deleted one fades away.
-        items(photos.asReversed(), key = { it.id }) { photo ->
-            PhotoTile(
-                app.photos, photo, photoAge(res, birth, photo.date),
-                Modifier.animateItem(AppMotion.slowEffects(), AppMotion.defaultSpatial(), AppMotion.defaultEffects()),
-            ) { nav.push(Routes.photo(photo.id)) }
-        }
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            AppCard(modifier = Modifier.padding(top = 8.dp), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                Text(stringResource(R.string.photos_private_note), style = MaterialTheme.typography.bodyMedium)
+        item(key = "note") {
+            Column(Modifier.animateItem()) {
+                BlankLine()
+                Remark(stringResource(R.string.photos_private_note))
                 if (photos.isNotEmpty()) {
-                    TextButton(onClick = {
-                        val needsPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
-                            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
-                            PackageManager.PERMISSION_GRANTED
-                        if (needsPermission) storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) else export()
-                    }) { Text(stringResource(R.string.photos_export)) }
+                    WideButton(
+                        stringResource(R.string.photos_export),
+                        filled = false,
+                        onClick = {
+                            val needsPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+                                ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+                                PackageManager.PERMISSION_GRANTED
+                            if (needsPermission) storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) else export()
+                        },
+                    )
                 }
             }
         }
     }
 }
 
+/**
+ * A photo glued to the page: a print with a white border, and written under it the child's age beside the moon of that
+ * night. [onClick] = it opens, so it has a pen line around it.
+ */
 @Composable
-private fun PhotoTile(store: PhotoStore, photo: Photo, label: String, modifier: Modifier, onClick: () -> Unit) {
-    // A tile gives a little under the finger, like the cards.
-    val source = remember { MutableInteractionSource() }
-    Box(
+private fun PhotoPrint(
+    store: PhotoStore,
+    photo: Photo,
+    label: String,
+    minSidePx: Int,
+    modifier: Modifier = Modifier,
+    imageModifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop,
+    onClick: (() -> Unit)? = null,
+    source: MutableInteractionSource? = null,
+) {
+    val book = LocalNotebook.current
+    Column(
         modifier
-            .pressScale(source, pressedScale = 0.95f)
-            .aspectRatio(1f)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick),
+            .shadow(2.dp, PRINT_SHAPE)
+            .background(PRINT_PAPER, PRINT_SHAPE)
+            .clip(PRINT_SHAPE)
+            .then(if (onClick != null) Modifier.border(1.3.dp, book.frame, PRINT_SHAPE).clickable(source, ripple(), onClick = onClick) else Modifier)
+            .padding(7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        PhotoImage(store, photo.file, minSidePx = 320, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        Text(
-            label,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .background(Color.Black.copy(alpha = 0.45f))
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-            color = Color.White,
-            style = MaterialTheme.typography.labelMedium,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-        )
+        PhotoImage(store, photo.file, minSidePx, Modifier.fillMaxWidth().then(imageModifier), contentScale)
+        Row(
+            Modifier.padding(top = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SmallMoon(MoonSky.evening(photo.date), DAY_SUN, size = 24.dp, sky = true)
+            Text(label, color = PRINT_INK, style = NotebookType.hint.grown(max = 1.2f), textAlign = TextAlign.Center)
+        }
     }
 }
+
+/** Prints are white by day and by night, so what is written on them is always dark. */
+private val PRINT_PAPER = Color(0xFFFDFCF9)
+private val PRINT_INK = Color(0xFF2C2D31)
+private val PRINT_SHAPE = RoundedCornerShape(3.dp)
+private val DAY_SUN = notebookColors(dark = false, father = false).sun
 
 /** A photo from the album, decoded off the main thread at about [minSidePx] (its shorter side). */
 @Composable
@@ -270,7 +309,7 @@ fun PhotoImage(
         value = withContext(Dispatchers.IO) { store.load(file, minSidePx)?.asImageBitmap() }
     }
     // The picture fades in over its placeholder once it has loaded.
-    Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant)) {
+    Box(modifier.background(Color(0xFFE6E5E0))) {
         FadeInImage(bitmap, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = contentScale)
     }
 }
@@ -298,63 +337,47 @@ fun PhotoScreen(app: MahdApp, profile: Profile, photoId: Long, nav: Navigator) {
         return
     }
 
-    SubScreen(title = photoAge(res, birth, photo.date), onBack = nav::back) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp, end = 16.dp,
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 16.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item {
-                PhotoImage(
-                    app.photos, photo.file, minSidePx = 1080,
-                    modifier = Modifier.fillMaxWidth().height(460.dp).clip(MaterialTheme.shapes.extraLarge),
-                    contentScale = ContentScale.Fit,
+    NotebookScreen(photoAge(res, birth, photo.date), onBack = nav::back) {
+        NotebookPage {
+            PhotoPrint(
+                app.photos, photo, Format.date(photo.date), minSidePx = 1080,
+                Modifier.wholeLines().padding(horizontal = 16.dp, vertical = 8.dp),
+                imageModifier = Modifier.height(400.dp),
+                contentScale = ContentScale.Fit,
+            )
+            PhotoRules.weightNear(growth, photo.date)?.let { kg -> Written(stringResource(R.string.photo_weight, Format.decimal(kg, 2))) }
+            BlankLine()
+            WideButton(
+                stringResource(R.string.photo_compare_with),
+                onClick = { nav.push(Routes.compare(photo.id)) },
+                color = LocalNotebook.current.violet.text,
+            )
+            ButtonRow {
+                PenButton(
+                    stringResource(R.string.photo_share),
+                    onClick = { scope.launch { runOrToast(context, R.string.share_failed) { sharePhoto(context, app.photos.file(photo.file)) } } },
+                    Modifier.weight(1f),
+                    filled = false,
                 )
+                PenButton(stringResource(R.string.photo_change_date), onClick = { changingDate = true }, Modifier.weight(1f), filled = false)
             }
-            item {
-                AppCard(containerColor = LocalSurfaces.current.groupRow) {
-                    Text(stringResource(R.string.photo_date, Format.date(photo.date)), style = MaterialTheme.typography.titleMedium)
-                    PhotoRules.weightNear(growth, photo.date)?.let { kg ->
-                        Text(stringResource(R.string.photo_weight, Format.decimal(kg, 2)), style = MaterialTheme.typography.bodyLarge)
-                    }
-                    TextButton(onClick = { changingDate = true }) { Text(stringResource(R.string.photo_change_date)) }
-                }
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ExpressiveButton(onClick = { nav.push(Routes.compare(photo.id)) }, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.photo_compare_with))
-                    }
-                    ExpressiveButton(
-                        tonal = true,
-                        onClick = { scope.launch { runOrToast(context, R.string.share_failed) { sharePhoto(context, app.photos.file(photo.file)) } } },
-                        modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(R.string.photo_share)) }
-                }
-            }
-            item {
-                TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
-                }
-            }
+            WideButton(stringResource(R.string.action_delete), onClick = { confirmDelete = true }, filled = false, color = LocalNotebook.current.red)
         }
     }
 
     if (changingDate) {
-        DatePickerPopup(
-            initial = photo.date,
-            min = birth,
-            max = today,
-            onDismiss = { changingDate = false },
-            onPick = { date -> scope.launch { app.repository.setPhotoDate(photo.id, date) } },
-        )
+        PaperCalendar(LocalNotebook.current.violet) {
+            DatePickerPopup(
+                initial = photo.date,
+                min = birth,
+                max = today,
+                onDismiss = { changingDate = false },
+                onPick = { date -> scope.launch { app.repository.setPhotoDate(photo.id, date) } },
+            )
+        }
     }
     if (confirmDelete) {
-        ConfirmDialog(
+        ConfirmSlip(
             title = stringResource(R.string.photo_delete_title),
             text = stringResource(R.string.photo_delete_text),
             confirmLabel = stringResource(R.string.action_delete),
@@ -398,13 +421,13 @@ fun CompareScreen(app: MahdApp, profile: Profile, firstId: Long?, onBack: () -> 
     val name = profileName(profile)
     val footer = stringResource(R.string.share_card_footer)
 
-    SubScreen(title = stringResource(R.string.compare_title), onBack = onBack) { padding ->
-        val list = photos ?: return@SubScreen
-        val entries = growth ?: return@SubScreen
+    NotebookScreen(stringResource(R.string.compare_title), onBack) {
+        val list = photos ?: return@NotebookScreen
+        val entries = growth ?: return@NotebookScreen
         val defaults = PhotoRules.defaultPair(list.map { it.id }, firstId)
         if (defaults == null) {
-            Box(Modifier.padding(padding)) { EmptyState(stringResource(R.string.compare_need_two)) }
-            return@SubScreen
+            NotebookPage { Written(stringResource(R.string.compare_need_two)) }
+            return@NotebookScreen
         }
         val first = list.firstOrNull { it.id == chosenFirst } ?: list.first { it.id == defaults.first }
         val second = list.firstOrNull { it.id == chosenSecond } ?: list.first { it.id == defaults.second }
@@ -415,86 +438,64 @@ fun CompareScreen(app: MahdApp, profile: Profile, firstId: Long?, onBack: () -> 
             PhotoRules.weightNear(entries, photo.date)?.let { res.getString(R.string.tile_weight_value, Format.decimal(it, 2)) },
         ).joinToString("\n")
 
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp, end = 16.dp,
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 16.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item {
-                // In a right-to-left row the first panel is on the right: the older photo, then the newer one.
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ComparePanel(app.photos, older, label(older), Modifier.weight(1f))
-                    ComparePanel(app.photos, newer, label(newer), Modifier.weight(1f))
-                }
+        NotebookPage {
+            // In a right-to-left row the first print is on the right: the older photo, then the newer one.
+            Row(
+                Modifier.wholeLines().fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                listOf(older, newer).forEach { PhotoPrint(app.photos, it, label(it), 600, Modifier.weight(1f), Modifier.aspectRatio(3f / 4f)) }
             }
-            item {
-                ExpressiveButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = {
-                        scope.launch {
-                            runOrToast(context, R.string.share_failed) {
-                                val card = withContext(Dispatchers.Default) {
-                                    val olderBitmap = requireNotNull(app.photos.load(older.file, 900))
-                                    val newerBitmap = requireNotNull(app.photos.load(newer.file, 900))
-                                    ShareCard.renderComparison(
-                                        ShareCard.Comparison(
-                                            title = res.getString(
-                                                R.string.compare_card_title, name,
-                                                photoAge(res, birth, older.date), photoAge(res, birth, newer.date),
-                                            ),
-                                            older = olderBitmap, olderLabel = label(older),
-                                            newer = newerBitmap, newerLabel = label(newer),
-                                            footer = footer,
+            WideButton(
+                stringResource(R.string.compare_share),
+                color = LocalNotebook.current.violet.text,
+                onClick = {
+                    scope.launch {
+                        runOrToast(context, R.string.share_failed) {
+                            val card = withContext(Dispatchers.Default) {
+                                val olderBitmap = requireNotNull(app.photos.load(older.file, 900))
+                                val newerBitmap = requireNotNull(app.photos.load(newer.file, 900))
+                                ShareCard.renderComparison(
+                                    context,
+                                    ShareCard.Comparison(
+                                        title = res.getString(
+                                            R.string.compare_card_title, name,
+                                            photoAge(res, birth, older.date), photoAge(res, birth, newer.date),
                                         ),
-                                    )
-                                }
-                                ShareCard.share(context, card, res.getString(R.string.compare_share), "atwar-comparison.png")
+                                        older = olderBitmap, olderLabel = label(older),
+                                        newer = newerBitmap, newerLabel = label(newer),
+                                        footer = footer,
+                                    ),
+                                )
                             }
+                            ShareCard.share(context, card, res.getString(R.string.compare_share), "atwar-comparison.png")
                         }
-                    },
-                ) { Text(stringResource(R.string.compare_share)) }
-            }
-            item { PhotoStrip(app.photos, list, stringResource(R.string.compare_first), selected = first.id) { chosenFirst = it } }
-            item { PhotoStrip(app.photos, list, stringResource(R.string.compare_second), selected = second.id) { chosenSecond = it } }
+                    }
+                },
+            )
+            PhotoStrip(app.photos, list, stringResource(R.string.compare_first), selected = first.id) { chosenFirst = it }
+            PhotoStrip(app.photos, list, stringResource(R.string.compare_second), selected = second.id) { chosenSecond = it }
         }
     }
 }
 
-@Composable
-private fun ComparePanel(store: PhotoStore, photo: Photo, label: String, modifier: Modifier = Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        PhotoImage(
-            store, photo.file, minSidePx = 600,
-            modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(MaterialTheme.shapes.extraLarge),
-        )
-        Text(
-            label,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-/** A row of small photos to choose one from; the chosen one has a coloured frame. */
+/** A row of small photos to choose one from, in a frame; the chosen one has a thick violet line around it. */
 @Composable
 private fun PhotoStrip(store: PhotoStore, photos: List<Photo>, title: String, selected: Long, onSelect: (Long) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    val violet = LocalNotebook.current.violet
+    SectionTitle(title, pencil = violet)
+    FrameBox(Modifier.wholeLines()) {
+        LazyRow(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(photos, key = { it.id }) { photo ->
-                val frame = if (photo.id == selected) MaterialTheme.colorScheme.primary else Color.Transparent
+                val chosen = photo.id == selected
                 PhotoImage(
                     store, photo.file, minSidePx = 200,
                     modifier = Modifier
-                        .size(72.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .border(3.dp, frame, RoundedCornerShape(10.dp))
-                        .clickable { onSelect(photo.id) },
+                        .size(76.dp)
+                        .clip(PRINT_SHAPE)
+                        .border(if (chosen) 4.dp else 1.dp, if (chosen) violet.stroke else LocalNotebook.current.frame, PRINT_SHAPE)
+                        .selectable(chosen, role = Role.RadioButton) { onSelect(photo.id) }
+                        .semantics { contentDescription = Format.date(photo.date) },
                 )
             }
         }

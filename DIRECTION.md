@@ -1,77 +1,56 @@
 # Direction — أطوار (Atwar)
 
-## Thesis
-Material 3 Expressive, with its personality taken from the app's own name: أطوار = stages, drawn as the phases of the
-moon (the launcher icon). Progress is a moon filling from crescent to full; everything else stays calm, warm and
-typographic, so a tired mother sees one clear number and one clear next step per screen.
-
 ## Who and where
-Libyan mothers, Arabic only, on mid-range Android phones, often one-handed, often at night while feeding, sometimes with
-a grandmother reading over the shoulder. Large type, high contrast, nothing that needs explaining.
+Libyan mothers (and fathers), Arabic only, on mid-range Android phones, often one-handed, often at night while feeding,
+sometimes with a grandmother reading over the shoulder. Large type, high contrast, nothing that needs explaining.
 
-## Palette (Theme.kt is the source of truth)
-| Token | Light | Dark | Role |
-|---|---|---|---|
-| background | #F6F1EE | #161218 | Warm "moonlit paper" by day, night sky by night. Never pure white or black. |
-| group row | #FFFDFB | #241F26 | Grouped list rows (`LocalSurfaces.groupRow`): lighter than the page, Android 16 style. |
-| primary (rose) | #A23B5B | #FFB1C3 | Brand. Buttons, selected states, vaccine moons. The only loud colour. |
-| secondary (teal) | #2F6F6A | #9BD3CC | Growth only: chart, growth moon/sparkline. |
-| tertiary (gold) | #7C5800 | #F2BF48 | Milestones only. |
-| error | #BA1A1A | #FFB4AB | Late doses and danger signs only. |
-| moon shadow | #E6DCDC | #3E363E | Unlit part of every moon (`LocalSurfaces`). |
-| inset | #F1EBE8 | #3A333B | Controls sitting on a group row (unselected answer buttons). |
+## The notebook (owner's choice, 2026-12-23)
+A mother's paper notebook on ruled paper, in which the moon is drawn in pencil and coloured pens. Calm first: one page,
+one drawing, a few written lines. The moon is the app's name (أطوار), so it carries the design rather than decorating it.
+Reference: the owner's canvas, design J. Every page is drawn this way since 2026-12-24.
 
-Status colours (good / attention) stay in `StatusColors` and only ever describe a health state.
+### What can be tapped
+**A pen line around it = it can be tapped. No line = for reading.** The first pages had no borders and misled people
+(owner, 2026-12-24), so this rule has no exceptions.
+- A frame has no fill: the paper and its ruled lines show through it (owner, 2026-12-24). Its words stand on those lines,
+  and its small moon stands in the margin. Only the main button of a page is coloured in, and a chosen answer is tinted.
+- The end of a frame says what a tap does: an arrow opens a page, a caret unfolds what is under it, or a word (تسجيل).
+- An answer has a moon: full = chosen. A dashed line = not possible now. An empty circle only where it can be ticked.
+- Frames without a mark start beside the red margin line, so it never runs through words.
+- Sections have a handwritten title with a highlighter stroke, so the eye finds the parts of a long page.
 
-## Type
-One family: **Readex Pro** (OFL, variable, `res/font/readex_pro.ttf`), chosen because its Arabic is drawn for screens,
-its 0–9 digits are open and clear, and its modern-Kufi construction matches Expressive's geometric shapes.
-- Hero numbers (age, week, "13 of 19"): display styles, SemiBold.
-- Titles: SemiBold/Medium. Body: Regular, 17/28 and 15/24.
-- **Letter-spacing is 0 everywhere** (spacing breaks Arabic joins). Arabic line-height ≈ 1.6× size.
+### Paper (`components/Paper.kt`)
+- The page is bound on the **right** (Arabic): shade at the spine, edges of the pages under it on the left, cover behind.
+- Ruled lines every `LINE` (34 sp) with the red margin line on the right. **Everything written takes a whole number of
+  lines** (`NotebookType` styles through `grown()`; `BlankLine` for space), so writing sits on the lines at any text size.
+- Marks go in the margin (`MarginEntry`), words beside it (`Written`). Details open under an entry at a tap. Skipped = an
+  empty ring with a pencil stroke through it.
+- A question is a slip of the same paper laid over the page (`PaperSlip`); the calendar wears the page's paper and pencil
+  (`PaperCalendar`).
+- Five paper tabs hang from the foot of the page; the open one is longer and of the page's own paper. Pages without a
+  tab are in the index (الفهرس). At the top of every page: the profile's name, and "الطوارئ" in red.
 
-## Space & form
-- Page gutter 16dp. Space between groups 20–24dp; between rows inside a group 2dp.
-- **Grouped lists** (`ListGroup`): outer corners 24dp, inner corners 6dp, 2dp gaps. This is the default container.
-- Featured surface (danger signs, reminders prompt): 28dp, tinted container, no border.
-- Buttons are full pills that **squash to 12dp corners when pressed** (`ExpressiveButton`).
-- Choice rows are **connected button groups** (`ConnectedChoice`): outer pill ends, small inner corners; the selected
-  segment becomes a full pill.
-- No elevation shadows, no outlines on cards. Separation comes from tone, not lines.
+### Moons (`components/PencilMoon.kt`)
+- `DrawnMoon` (one per page, large) and `SmallMoon` (margin, tabs, rows): real pencil texture, cut to the phase.
+- **Tonight's moon is the real one** (`logic/MoonSky`), leaning as it does over Libya, its dark side shaded in graphite
+  by day. Moons that show progress stand upright and are lit by exactly their share (`MoonSky.phaseFor`).
+- One pencil per subject: rose = vaccines (blue for the father), gold = skills, teal = growth, violet = the mother's own
+  pages. A pregnancy is one moon filled week by week by one pencil (never several colours: owner, 2026-12-24). An empty ring = a moon still to come.
 
-## Motion
-Material 3 Expressive's springs (slight overshoot), as `AppMotion` in Theme.kt. material3 1.4 keeps
-`MaterialExpressiveTheme`/`MotionScheme` internal, so the values are copied; when 1.5 is stable, switch to the official API.
-- Moons fill with the slow spatial spring when they appear or change (the signature moment).
-- Touch: pressed buttons squash; pressed rows round out their corners; pressed cards and photo tiles give a little
-  (shrink a touch); the pressed segment of a connected group widens and pushes its neighbours; selected segments
-  round out.
-- Screens (owner's request for more fluid motion, 2026-10-22): opening one slides it in from the end side (the left in
-  Arabic) with a fade; going back shrinks it away towards the end with rounding corners, following the finger during
-  Android's back swipe (predictive back). The tabs keep their scroll while a screen is open on top of them.
-- Tabs and profiles change with Material's fade through. Neighbours (skills / growth, pregnancy / after the birth, the
-  first-run steps, the two steps of "my baby is born") use the shared X axis. Pregnancy weeks are pages under the finger.
-- Changes in place: a number that changes rolls like a counter (`RollingText`); blocks that come or go fade while the
-  rest glides (`animateItem`); folding blocks (vaccine visits) cross-fade and resize; a vaccine node pops when its
-  state changes; the growth chart glides between "all" and "recent months"; pictures fade in once loaded.
-- Home's blocks rise into place one after another the first time each profile's Home opens after the app starts
-  (never again until the app restarts).
-- All of it is in `components/Motion.kt` and answers something the mother did or opened. With the phone's animations
-  turned off, Compose finishes every one at once.
-- Nothing loops, nothing moves on its own — with one exception (owner's request, 2026-10-16): an
-  exercise with two pose pictures shows them in one frame, taking turns (hold ~1.1 s, fade 0.45 s) like a tiny
-  flip-book. It stays still when the phone's animations are off; a tap shows the next pose.
+### Ink (`theme/Notebook.kt` is the source of truth; day / night, mother / father)
+Paper #FAF9F5 / #262D38 · print #2C2D31 / #E2DED4 · pen #2A3D70 / #F1E7CF · red pen #B3262E / #F0A09B, only for
+emergencies and late doses. A pencil's `text` colour is for words, its `stroke` only for drawing.
 
-## Signature
-**`MoonPhase`**: a disc whose lit part grows from the start (right in Arabic, also how a waxing moon looks) as a real
-crescent → half → gibbous → full. Used for vaccines given, milestones seen per area, pregnancy weeks, the pregnancy
-avatar, and empty states (a new moon = nothing yet).
+### Type
+**Aref Ruqaa** (handwriting: the heading, the name, section titles, notes) and **Noto Naskh Arabic** (printed text, verses). Both
+OFL, in `res/font`, licences in `assets/licenses`. Aref Ruqaa has no ﷺ or Qur'anic pause marks: print those in Naskh.
 
-## Banned in this project
-- Emoji as icons, bullets, badges or decoration (in UI chrome). Content that *is* an emoji (fruit size) may stay inline.
-- Coloured bars on the edge of cards. Outlined "warning" cards with red borders.
-- A row of three identical stat tiles. Icons inside tinted circles/squares repeated down a list.
-- Every block being the same card. Pink tint on every surface.
-- `letterSpacing` on any text style. One-off font sizes outside the theme's type scale.
-- Generic progress rings (use `MoonPhase`). Default Roboto/system font.
-- Greeting fluff with emoji. Marketing Arabic (رحلتك نحو التميز، بكل سهولة ويسر …).
+### Motion
+- Changing tab turns the page about the spine (620 ms). On the page, only lines opened by a tap unfold, and a small moon
+  fills when something is recorded.
+- A pencil colours the large moon the first time a page is opened, and when its phase changes; then it is put away.
+- Nothing loops, except an exercise's two pose pictures taking turns (owner, 2026-10-16). With the phone's animations off, everything is simply there.
+
+### Banned on ruled paper
+Filled cards, frames around reading text, emoji or icons as decoration, letter-spacing, progress rings, washi tape/stickers/clips or other scrapbook clutter, writing that floats
+between lines, a second large drawing on a page, red for anything but emergencies and late doses.

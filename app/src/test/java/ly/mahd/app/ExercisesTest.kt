@@ -3,6 +3,7 @@ package ly.mahd.app
 import ly.mahd.app.content.ContentRepository
 import ly.mahd.app.logic.ExerciseRoutine
 import ly.mahd.app.logic.PregnancyMath
+import ly.mahd.app.ui.components.PICTURE_MOTIONS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -10,6 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.time.LocalDate
+import kotlin.math.PI
 
 class ExercisesTest {
     private val exercises = ContentRepository { path -> File("src/main/assets/$path").inputStream() }.exercises
@@ -62,6 +64,25 @@ class ExercisesTest {
                 p.exercises.flatMap { e -> e.steps + listOfNotNull(e.warning, e.caesarean) }
         }
         text.forEach { t -> assertTrue(t, listOf("رضّاعة", "رضاعة صناعية", "زجاجة", "صناعي", "ببرونة", "حليب صناعي").none { it in t }) }
+    }
+
+    @Test
+    fun everyPictureMovesGently() {
+        val names = parts.flatMap { it.exercises }.flatMap { it.images }.toSet()
+        // One of two poses takes turns with the other; a picture that is alone moves itself.
+        val alone = names.filterNot { it.matches(Regex(".*_[12]")) }.toSet()
+        assertEquals(alone, PICTURE_MOTIONS.keys)
+        names.filter { it.endsWith("_1") }.forEach { assertTrue(it, it.dropLast(1) + "2" in names) }
+        PICTURE_MOTIONS.forEach { (name, motion) ->
+            val steps = (0..20).map { it / 20f }
+            val turns = steps.map { it * 2 * PI.toFloat() }
+            for (turn in turns) for (a in steps) {
+                // What stands on the ground stays there, and nothing moves far.
+                assertTrue("$name: the ground moves", motion.shift(a, 1f, turn).getDistance() < 0.006f)
+                for (b in steps) assertTrue("$name moves too far", motion.shift(a, b, turn).getDistance() < 0.12f)
+            }
+            assertTrue("$name does not move", steps.any { a -> steps.any { b -> (motion.shift(a, b, turns[10]) - motion.shift(a, b, turns[0])).getDistance() > 0.004f } })
+        }
     }
 
     @Test

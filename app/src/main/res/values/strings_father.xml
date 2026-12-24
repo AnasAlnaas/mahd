@@ -33,26 +33,22 @@
     <string name="danger_signs_intro_m">إذا ظهرت على زوجتك أي علامة من هذه العلامات، خذها إلى أقرب مستشفى أو اتصل بالإسعاف فورًا، حتى في الليل.</string>
     <string name="danger_signs_footer_m">صدّقها إذا قالت إن شيئًا ليس على ما يرام، وخذها إلى الطبيب حتى لو لم يكن في هذه القائمة.</string>
     <string name="child_danger_signs_title_m">متى تذهب بطفلك إلى الطوارئ فورًا؟</string>
-    <string name="child_danger_signs_teaser_m">علامات الخطر عند الطفل: حرارة عند رضيع صغير، صعوبة في التنفس، جفاف… اعرفها جيدًا.</string>
     <string name="child_danger_signs_intro_m">إذا ظهرت على طفلك أي علامة من هذه العلامات، اذهب به فورًا إلى أقرب مستشفى أو طوارئ أطفال، حتى في الليل.</string>
     <string name="this_is_your_week_m">هذا هو الأسبوع الحالي</string>
     <string name="back_to_current_week_m">العودة إلى الأسبوع الحالي</string>
 
     <string name="advice_switch_hint_m">نصيحة من القرآن الكريم أو من صحيحي البخاري ومسلم، تناسب مرحلة الحمل أو عمر طفلك، وتخاطبك كأب، وتصلك أيضًا في أول يوم من رمضان ومن كل عيد.</string>
-    <string name="tile_weight_none_m">أضف قياسًا</string>
     <string name="all_vaccines_done_m">أحسنت! تم تسجيل كل التطعيمات في الجدول.</string>
-    <string name="growth_card_empty_m">لم تُسجَّل أي قياسات بعد. سجّل الوزن والطول بعد كل زيارة للطبيب.</string>
 
-    <string name="vaccines_intro_m">اضغط على التطعيمة عند أخذها لتسجيلها. سنذكّرك قبل كل موعد.</string>
-    <string name="vaccines_draft_notice_m">مسودة: يجب مطابقة هذا الجدول مع المركز الوطني لمكافحة الأمراض قبل النشر. اتبع دائمًا ما يقوله مركز التطعيم.</string>
+    <string name="vaccines_draft_notice_m">هذا الجدول مسودة. اتبع دائمًا ما يقوله مركز التطعيم.</string>
     <string name="vaccine_summary_hint_m">اضغط على أي تطعيمة لتسجيلها أو لتعديلها.</string>
     <string name="skip_confirm_text_m">ستُسجَّل هذه الجرعات «لا ينطبق» ولن نذكّرك بها. اختر هذا فقط إذا قال الطبيب إنها لم تعد مطلوبة، أو فات وقتها. يمكنك التراجع في أي وقت.</string>
-    <string name="mark_upto_given_m">سجّل كل التطعيمات حتى هذه التطعيمة كمُعطاة</string>
+    <string name="mark_upto_given_m">سجّل هذه وكل ما قبلها</string>
+    <string name="vaccines_record_past_m">سجّل كل ما سبق</string>
     <string name="upto_confirm_button_m">سجّل الكل</string>
 
     <string name="growth_need_sex_m">أضف جنس الطفل في الإعدادات لعرض المنحنى.</string>
     <string name="growth_preterm_note_m">أُخذ هذا القياس قبل الموعد المتوقع للولادة، ولا تنطبق عليه منحنيات منظمة الصحة العالمية (فهي للأطفال المولودين في موعدهم). اسأل طبيب الأطفال، فهناك منحنيات خاصة بالخُدّج.</string>
-    <string name="growth_preterm_note_short_m">القياس قبل الموعد المتوقع للولادة: اسأل الطبيب عن منحنى الخُدّج.</string>
     <string name="growth_see_doctor_m">ناقش هذا القياس مع طبيب الأطفال في الزيارة القادمة. قياس واحد لا يكفي للحكم، والمهم هو اتجاه النمو مع الوقت.</string>
     <string name="trend_down_m">نزل قياس طفلك إلى منحنى أدنى مقارنة بالقياس السابق. إن استمر ذلك، اسأل طبيب الأطفال.</string>
     <string name="measurement_hint_m">يكفي إدخال قياس واحد. استخدم أرقام الطبيب أو المركز الصحي.</string>
@@ -100,4 +96,16 @@
     <string name="notify_vaccine_holiday_due_m">يوافق موعدها %1$s، وقد يكون مركز التطعيم مغلقًا؛ اسأل عن أقرب يوم يعمل فيه.</string>
     <string name="notify_vaccine_holiday_today_m">اليوم %1$s، وقد يكون مركز التطعيم مغلقًا؛ اسأل عن أقرب يوم يعمل فيه.</string>
     <string name="notify_vaccine_ramadan_m">ساعات عمل مراكز التطعيم تتغير غالبًا في رمضان؛ تأكد منها قبل الذهاب.</string>
+    <string name="home_nights_hint_m">المس أي قمر لترى ليلته</string>
+
+    <!-- The gentle notifications -->
+    <string name="moments_switch_m">محطات طفلك وحمل زوجتك</string>
+    <string name="facts_switch_hint_m">معلومة قصيرة مع مصدرها، تناسب حمل زوجتك أو عمر طفلك.</string>
+    <string name="moment_forty_text_m">مرّت أربعون يومًا على الولادة، والحمد لله على سلامة زوجتك. ذكّرها بفحصها في الأسبوع السادس، ورافقها إليه.</string>
+    <string name="moment_skills_text_m">فُتحت قائمة مهارات %1$s. راقبها في الأيام القادمة، وسجّل ما تراه منها.</string>
+    <string name="moment_foods_text_m">%1$s: العمر الآن 6 أشهر. اقرأ كيف تكون البداية وما الذي يُقدَّم أولًا، مع استمرار الرضاعة.</string>
+    <string name="moment_bag_text_m">باقي %1$s على موعد الولادة. جهّزها مع زوجتك على مهل: %2$s.</string>
+    <string name="moment_moon_text_m">موعد جميل لصورة جديدة مع %1$s. ضعها في الألبوم، وقارنها بصورة سابقة لترى الفرق.</string>
+    <string name="moment_measure_text_m">مضى على آخر قياس %1$s. سجّل الوزن والطول ليكتمل منحنى النمو.</string>
+    <string name="moment_measure_first_m">لا يوجد أي قياس بعد. سجّل الوزن والطول، ولو من بطاقة المركز الصحي، ليظهر منحنى النمو.</string>
 </resources>

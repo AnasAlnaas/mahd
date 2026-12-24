@@ -3,30 +3,35 @@ package ly.mahd.app.ui.screens
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ly.mahd.app.content.GrowthIndicator
-import ly.mahd.app.content.GrowthStandards
-import ly.mahd.app.ui.theme.LocalStatusColors
-import ly.mahd.app.util.Format
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -34,12 +39,21 @@ import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.roundToInt
+import ly.mahd.app.content.GrowthIndicator
+import ly.mahd.app.content.GrowthStandards
+import ly.mahd.app.ui.components.grown
+import ly.mahd.app.ui.components.lineHeight
+import ly.mahd.app.ui.theme.LocalNotebook
+import ly.mahd.app.ui.theme.LocalStatusColors
+import ly.mahd.app.ui.theme.NotebookType
+import ly.mahd.app.util.Format
 
 /**
  * A WHO growth chart drawn directly on a Canvas (no chart library).
  * Green band = the normal range (between −2 and +2 standard deviations, about 95 of every 100 children).
  * The dashed line in the middle is the average; the curves are labelled at their right end (+3, +2, 0, −2, −3).
- * Dots are the child's own measurements, and the latest one carries a small tag with its value.
+ * Small moons are the child's own measurements, and the latest one carries a small tag with its value.
  * Shows ages [minMonth]..[maxMonth] only, so the chart can zoom in on the recent months; a new range is reached
  * with a glide, not a jump.
  *
@@ -59,11 +73,13 @@ fun GrowthChart(
     modifier: Modifier = Modifier,
 ) {
     val status = LocalStatusColors.current
-    val colors = MaterialTheme.colorScheme
+    val book = LocalNotebook.current
+    val moon = ImageBitmap.imageResource(book.teal.small)
+    val ring = ImageBitmap.imageResource(book.ringSmall)
     val measurer = rememberTextMeasurer()
-    val labelStyle = TextStyle(fontSize = 11.sp, color = colors.onSurfaceVariant)
-    val curveLabelStyle = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold)
-    val tagStyle = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.onPrimary)
+    val labelStyle = NotebookType.hint.copy(fontSize = 13.sp, lineHeight = 18.sp, color = book.print).grown(max = 1.3f)
+    val curveLabelStyle = labelStyle.copy(fontWeight = FontWeight.Bold)
+    val tagStyle = labelStyle.copy(fontSize = labelStyle.fontSize * 1.15f, fontWeight = FontWeight.Bold, color = book.paper)
 
     // The WHO curves every half month, over all the ages the chart can show, so it can glide between ranges.
     val curves = remember(indicator, sexCode) {
@@ -85,11 +101,22 @@ fun GrowthChart(
         else -> 6
     }
 
-    Canvas(modifier.fillMaxWidth().height(280.dp)) {
+    // A sheet of squared paper laid on the page.
+    Canvas(
+        modifier
+            .padding(horizontal = 10.dp)
+            .fillMaxWidth()
+            .height(lineHeight(9))
+            .shadow(1.dp, RoundedCornerShape(3.dp))
+            .background(book.slip),
+    ) {
+        val square = 9.dp.toPx()
+        for (i in 1 until (size.width / square).toInt() + 1) drawLine(book.rule, Offset(i * square, 0f), Offset(i * square, size.height), 1f, alpha = 0.7f)
+        for (i in 1 until (size.height / square).toInt() + 1) drawLine(book.rule, Offset(0f, i * square), Offset(size.width, i * square), 1f, alpha = 0.7f)
         val leftPad = 44.dp.toPx()
         val bottomPad = 28.dp.toPx()
-        val topPad = 8.dp.toPx()
-        val rightPad = 30.dp.toPx() // room for the curve labels
+        val topPad = 14.dp.toPx()
+        val rightPad = 36.dp.toPx() // room for the curve labels
         val w = size.width - leftPad - rightPad
         val h = size.height - topPad - bottomPad
         val lo = fromMonth.toDouble()
@@ -108,7 +135,7 @@ fun GrowthChart(
         // Grid + Y labels, on the round values inside the range shown
         var v = ceil(yMin / range.step - 1e-6) * range.step
         while (v <= yMax + 1e-6) {
-            drawLine(colors.outlineVariant, Offset(leftPad, y(v)), Offset(leftPad + w, y(v)), strokeWidth = 1f)
+            drawLine(book.frame.copy(alpha = 0.45f), Offset(leftPad, y(v)), Offset(leftPad + w, y(v)), strokeWidth = 1f)
             val label = measurer.measure(Format.decimal(v), labelStyle)
             drawText(label, topLeft = Offset(leftPad - label.size.width - 6.dp.toPx(), y(v) - label.size.height / 2))
             v += range.step
@@ -116,7 +143,7 @@ fun GrowthChart(
         // X labels
         var m = (ceil(lo / xStep - 1e-6) * xStep).toInt()
         while (m <= hi + 1e-6) {
-            drawLine(colors.outlineVariant, Offset(x(m.toDouble()), topPad), Offset(x(m.toDouble()), topPad + h), strokeWidth = 1f)
+            drawLine(book.frame.copy(alpha = 0.45f), Offset(x(m.toDouble()), topPad), Offset(x(m.toDouble()), topPad + h), strokeWidth = 1f)
             val label = measurer.measure(m.toString(), labelStyle)
             drawText(label, topLeft = Offset(x(m.toDouble()) - label.size.width / 2, topPad + h + 4.dp.toPx()))
             m += xStep
@@ -144,7 +171,7 @@ fun GrowthChart(
             drawPath(line(high), status.attention, style = Stroke(width = 1.dp.toPx(), pathEffect = dashed))
 
             val all = points.sortedBy { it.first }
-            if (all.size > 1) drawPath(line(all), colors.primary, style = Stroke(width = 2.5.dp.toPx()))
+            if (all.size > 1) drawPath(line(all), book.teal.stroke, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
 
         // Curve labels at the right end: +3, +2, 0, −2, −3
@@ -157,10 +184,18 @@ fun GrowthChart(
             drawText(label, topLeft = Offset(leftPad + w + 4.dp.toPx(), y(end.second) - label.size.height / 2))
         }
 
-        // The child's measurements
+        // The child's measurements: small moons, each on a spot of clean paper
+        fun picture(image: ImageBitmap, at: Offset, side: Float) = drawImage(
+            image,
+            dstOffset = IntOffset((at.x - side / 2).roundToInt(), (at.y - side / 2).roundToInt()),
+            dstSize = IntSize(side.roundToInt(), side.roundToInt()),
+            filterQuality = FilterQuality.Medium,
+        )
         visible.forEach { (a, value) ->
-            drawCircle(colors.surface, radius = 6.dp.toPx(), center = Offset(x(a), y(value)))
-            drawCircle(colors.primary, radius = 4.5.dp.toPx(), center = Offset(x(a), y(value)))
+            val at = Offset(x(a), y(value))
+            drawCircle(book.slip, 8.5.dp.toPx(), at)
+            picture(moon, at, 14.dp.toPx())
+            picture(ring, at, 14.dp.toPx() * 1.166f)
         }
 
         // A small tag with the value of the latest measurement
@@ -173,9 +208,9 @@ fun GrowthChart(
             val cx = x(a)
             val cy = y(value)
             val left = (cx - tagW / 2).coerceIn(leftPad, leftPad + w + rightPad - tagW)
-            val above = cy - 12.dp.toPx() - tagH
-            val top = if (above >= 0f) above else cy + 12.dp.toPx()
-            drawRoundRect(colors.primary, Offset(left, top), Size(tagW, tagH), CornerRadius(tagH / 2))
+            val above = cy - 14.dp.toPx() - tagH
+            val top = if (above >= 0f) above else cy + 14.dp.toPx()
+            drawRoundRect(book.teal.text, Offset(left, top), Size(tagW, tagH), CornerRadius(tagH / 2))
             drawText(text, topLeft = Offset(left + padX, top + padY))
         }
     }
