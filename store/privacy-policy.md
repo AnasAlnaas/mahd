@@ -1,8 +1,8 @@
 # سياسة الخصوصية — أطوار / Privacy Policy — Atwar
 
-Draft for the owner to host at a public URL (Aptoide requires one) and to complete the two `[…]` fields.
+Draft for the owner to host at a public URL (Google Play and Aptoide require one) and to complete the two `[…]` fields.
 Written from what the app actually does (`AndroidManifest.xml`, `CLAUDE.md`); if the app changes, change this.
-Last updated: 2026-10-13
+Last updated: 2026-11-29
 
 ---
 
@@ -14,10 +14,13 @@ Last updated: 2026-10-13
 لا نجمع أي شيء. التطبيق لا يطلب إذن الاتصال بالإنترنت أصلًا، فلا يستطيع إرسال بياناتك إلى أي جهة. لا حساب ولا تسجيل دخول، ولا إعلانات، ولا أدوات تحليل أو تتبّع، ولا مكتبات من جهات خارجية تجمع بيانات.
 
 **ماذا يخزّن التطبيق على هاتفك؟**
-ما تدخلينه أنتِ فقط: أسماء الحمل والأطفال، وتواريخ الميلاد والولادة المتوقعة، والتطعيمات المسجّلة، وقياسات الوزن والطول ومحيط الرأس، وإجابات قوائم المهارات، وإعدادات التطبيق، وصور الأطفال إن أضفتِها. كل هذا يبقى على هاتفك داخل التطبيق.
+ما تدخلينه أنتِ فقط: أسماء الحمل والأطفال، وتواريخ الميلاد والولادة المتوقعة، والتطعيمات المسجّلة، وقياسات الوزن والطول ومحيط الرأس، وإجابات قوائم المهارات، والتمارين التي أنجزتِها، وإعدادات التطبيق، وصور الأطفال إن أضفتِها. كل هذا يبقى على هاتفك داخل التطبيق.
 
 **الصور**
 تُحفظ صور الأطفال داخل مجلد التطبيق الخاص ولا تخرج منه، إلا إذا حفظتِها أنتِ في معرض الصور أو أرسلتِها. لا يطلب التطبيق إذن الكاميرا ولا إذن الصور: التقاط الصورة يتم بتطبيق الكاميرا في هاتفك، واختيارها من منتقي الصور في أندرويد. وتُحفظ الصور بدون بيانات الموقع (EXIF).
+
+**تحديثات التطبيق**
+إذا ثبّتِّ التطبيق من متجر Google Play، فقد يسأل التطبيق تطبيقَ متجر Play في هاتفك هل يوجد إصدار جديد، ليعرض عليكِ التحديث. هذا السؤال يتم عبر متجر Play نفسه وفق سياسة خصوصية Google، ولا يرسل التطبيق أي بيانات من بياناتك.
 
 **الإشعارات**
 يطلب التطبيق إذن الإشعارات ليذكّرك بمواعيد التطعيم وبالمتابعات. التذكيرات تُحسب على هاتفك دون أي اتصال، وتستطيعين إيقافها في إعدادات التطبيق أو الهاتف.
@@ -48,10 +51,13 @@ Last updated: 2026-10-13
 Nothing. The app does not request the Internet permission, so it cannot send your data anywhere. There is no account or sign-in, no ads, no analytics or tracking, and no third-party libraries that collect data.
 
 **What the app stores on your phone**
-Only what you enter: names of pregnancies and children, birth and due dates, recorded vaccines, weight, length and head measurements, skill-list answers, app settings, and children's photos if you add them. All of it stays on your phone inside the app.
+Only what you enter: names of pregnancies and children, birth and due dates, recorded vaccines, weight, length and head measurements, skill-list answers, exercises you ticked, app settings, and children's photos if you add them. All of it stays on your phone inside the app.
 
 **Photos**
 Photos are kept in the app's private folder and leave it only if you save them to your gallery or share them yourself. The app asks for neither the camera nor the photo-library permission: taking a picture uses your phone's camera app and choosing one uses Android's photo picker. Saved photos have location (EXIF) data removed.
+
+**App updates**
+If you installed the app from Google Play, the app may ask the Play Store app on your phone whether a new version exists, to offer you the update. That check is made by the Play Store itself under Google's privacy policy; the app sends none of your data.
 
 **Notifications**
 The app asks for the notification permission to remind you of vaccine dates and check-ups. Reminders are worked out on your phone with no connection, and you can turn them off in the app or in the phone's settings.

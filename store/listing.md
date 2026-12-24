@@ -1,19 +1,20 @@
-# Atwar — store listing (Aptoide)
+# Atwar — store listing (Google Play and Aptoide)
 
-Package: `ly.atwar.app` · Version 0.1.0 · Category: Health & Fitness (or Parenting, if offered) ·
-Age rating: everyone (no ads, no purchases, no user-generated sharing) · Price: free.
-Needs from the owner: support email, website URL, privacy-policy URL (see `privacy-policy.md`).
+Package: `ly.atwar.app` · Version 1.0.0 (versionCode 2) · Category: Parenting (Play) / Health & Fitness ·
+Age rating: everyone (no ads, no purchases, no user-generated sharing) · Price: free · Language: Arabic.
+Needs from the owner: support email, website URL, privacy-policy URL (host `privacy-policy.md`).
 
 Files: `icon-512.png` (512×512), `feature-1024x500.png` (1024×500), `screenshots/01…07` (1080×2400).
-Every text below is meant to be pasted as is. Wording does not claim doctor review: the medical content is
-still a draft (`reviewed: false`), so the description says what the app is and what it is not.
+Play limits: name ≤ 30 characters, short description ≤ 80, full description ≤ 4000. Every text below fits and is meant
+to be pasted as is. Wording: a doctor reviewed the medical content (owner, 2026-11-28) EXCEPT the vaccine schedule and
+"أكل الطفل", so the text does not say "all content is doctor-reviewed". Change it once those two are reviewed too.
 
 ---
 
 ## العربية (اللغة الأساسية)
 
 **اسم التطبيق**
-أطوار
+أطوار: الحمل والطفل
 
 **وصف قصير** (أقل من 80 حرفًا)
 رفيقتك من الحمل حتى عمر 4 سنوات، بالعربية وبدون إنترنت
@@ -27,17 +28,20 @@ still a draft (`reviewed: false`), so the description says what the app is and w
 ● الحمل أسبوعًا بأسبوع
 من الأسبوع 1 إلى 42: حجم طفلك وتطوره، وما يحدث في جسمك، ونصيحة لكل أسبوع. وعلامات الخطر التي تستدعي الذهاب إلى المستشفى فورًا.
 
-● تطعيمات طفلك
-جدول التطعيمات مبني على الجدول الليبي، مع تذكير بالمواعيد وإمكانية تسجيل كل جرعة وتاريخها. وإذا تأخرت جرعة أو انتهى وقتها فالتطبيق يخبرك بهدوء.
-
-● نمو طفلك
-الوزن والطول ومحيط الرأس على منحنيات منظمة الصحة العالمية، مع شرح بسيط: هل القياس ضمن المعدل الطبيعي؟ ويراعي التطبيق عمر الطفل المصحَّح إذا وُلد قبل أوانه.
-
-● مهارات طفلك
-قوائم المهارات المتوقعة في كل عمر من شهر إلى 4 سنوات: نعم، ليس بعد، أو يحاول. وتستطيعين مشاركة إنجازات طفلك مع العائلة.
+● تمارين الحمل وما بعد الولادة
+تمارين لكل ثلث من الحمل وبعد الولادة، بالصور والخطوات، مع برنامج يومي في الثلث الأخير وعلامات التوقف.
 
 ● الأربعين
 أول 40 يومًا بعد الولادة: ما هو طبيعي في كل مرحلة، وعلامات الخطر، وفحوصات ما بعد الولادة، ونصائح للأم، مع الفرق بين الولادة الطبيعية والقيصرية.
+
+● تطعيمات طفلك
+جدول التطعيمات مبني على الجدول الليبي، مع تذكير بالمواعيد وإمكانية تسجيل كل جرعة وتاريخها.
+
+● نمو طفلك ومهاراته
+الوزن والطول ومحيط الرأس على منحنيات منظمة الصحة العالمية، مع شرح بسيط، ويراعي العمر المصحَّح للطفل المولود قبل أوانه. وقوائم المهارات المتوقعة من شهر إلى 4 سنوات، مع مشاركة إنجازات طفلك مع العائلة.
+
+● أكل الطفل
+متى يبدأ الأكل وكيف، وماذا يأكل في كل عمر، وكيف يُقدَّم كل طعام بأمان، ومنه أكلات مطبخنا الليبي: البازين والعصيدة والكسكسي والشربة.
 
 ● وأكثر
 - حقيبة المستشفى قبل الولادة.
@@ -52,20 +56,20 @@ still a draft (`reviewed: false`), so the description says what the app is and w
 - لا حساب ولا تسجيل دخول، ولا إعلانات ولا تتبّع.
 - تستطيعين حفظ نسخة احتياطية من بياناتك واسترجاعها على هاتف جديد.
 
-تنبيه مهم: التطبيق للمعلومات والمتابعة فقط، ولا يغني عن الطبيب. المحتوى الطبي قيد المراجعة، فتأكدي من مواعيد التطعيم مع مركز التطعيم، وعند أي قلق أو علامة خطر راجعي الطبيب أو أقرب مستشفى فورًا.
+تنبيه مهم: التطبيق للمعلومات والمتابعة فقط، ولا يغني عن الطبيب. تأكدي من مواعيد التطعيم مع مركز التطعيم، وعند أي قلق أو علامة خطر راجعي الطبيب أو أقرب مستشفى فورًا.
 
-**ما الجديد** (الإصدار 0.1.0)
+**ما الجديد** (الإصدار 1.0.0)
 أول إصدار لأطوار.
 
 ---
 
-## English
+## English (optional second listing)
 
 **App name**
-Atwar (أطوار)
+Atwar: Pregnancy & Baby
 
-**Short description** (under 80 characters)
-Pregnancy and child tracker in Arabic: vaccines, growth, skills. Works offline.
+**Short description**
+Arabic pregnancy and child companion: vaccines, growth, skills. Works offline.
 
 **Full description**
 
@@ -73,31 +77,16 @@ Atwar is an Arabic-first app for mothers (and fathers) who want to follow a preg
 one place, in simple language, with no internet needed. The name comes from the Qur'anic verse about the "stages"
 (atwar) of human growth.
 
-● Pregnancy, week by week
-Weeks 1–42: your baby's size and development, what is happening in your body, a tip for each week, and the danger signs that mean going to hospital at once.
+● Pregnancy, week by week: weeks 1–42, the baby's development, the mother's body, a tip each week, and danger signs.
+● Exercises in pregnancy and after birth, with pictures, steps and a daily program in the third trimester.
+● The first 40 days (al-Arba'in): what is normal, danger signs, postnatal check-ups, natural and caesarean births.
+● Vaccines based on the Libyan schedule, with reminders and a record of every dose.
+● Growth on World Health Organization charts with a plain-language reading (corrected age for babies born early), and skill lists from 1 month to 4 years.
+● Feeding the child: when and how to start solid food, what to give at each age and how to serve it safely, including Libyan dishes.
+● And more: hospital bag checklist, a private photo album per child, a daily Qur'an verse or authentic hadith and a science fact, several children and pregnancies, a father's mode, light and dark themes.
+● Privacy first: no internet permission at all, no account, no ads, no tracking. Save a backup file and restore it on a new phone.
 
-● Your child's vaccines
-A vaccine schedule based on the Libyan schedule, with reminders, and a record of every dose and its date.
-
-● Your child's growth
-Weight, length and head size on World Health Organization charts, with a plain-language reading. Corrected age is used for babies born early.
-
-● Your child's skills
-Age-by-age skill lists from 1 month to 4 years (yes, not yet, trying), with a card to share your child's achievements.
-
-● The first 40 days (al-Arba'in)
-What is normal at each stage, danger signs, postnatal check-ups and tips for the mother, for natural and caesarean births.
-
-● And more
-A hospital bag checklist, a private photo album for each child, a daily Qur'an verse or authentic hadith and a science fact, several children and pregnancies in one app, a father's mode, light and dark themes.
-
-● Privacy first
-No internet permission at all: the app cannot send your data anywhere. No account, no ads, no tracking. You can save a backup file and restore it on a new phone.
-
-Important: Atwar is for information and tracking only and does not replace a doctor. The medical content is still under review: check vaccine dates with your vaccination centre, and see a doctor or hospital at once for any worry or danger sign. The app is in Arabic only.
-
-**What's new** (version 0.1.0)
-First release of Atwar.
+Important: Atwar is for information and tracking only and does not replace a doctor. Check vaccine dates with your vaccination centre, and see a doctor or hospital at once for any worry or danger sign. The app is in Arabic only.
 
 ---
 
@@ -113,6 +102,7 @@ First release of Atwar.
 | 06-pregnancy.png | حملك أسبوعًا بأسبوع |
 | 07-home-danger-signs.png | علامات الخطر واضحة وفي متناول يدك |
 
-Screenshots show a made-up demo child (ريم) and a made-up pregnancy; no real data.
+The screenshots date from 2026-10-13: the app has changed since (exercises, الأربعين screens, أكل الطفل, the النمو tab).
+Retake them before launch with a made-up demo child and pregnancy; never real data.
 Source files for the icon and the feature graphic are in `store/src/` (rendered with headless Edge:
 `msedge --headless=new --window-size=512,512 --screenshot=icon-512.png file:///…/icon.html`).
