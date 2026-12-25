@@ -72,6 +72,22 @@ object BackupFile {
                         .put("exerciseId", t.exerciseId))
                 }
             })
+            .put("questions", JSONArray().apply {
+                snapshot.questions.forEach { q ->
+                    put(JSONObject()
+                        .put("id", q.id)
+                        .put("profileId", q.profileId)
+                        .put("text", q.text)
+                        .put("answered", q.answered))
+                }
+            })
+            .put("visits", JSONArray().apply {
+                snapshot.visits.forEach { (profileId, date) ->
+                    put(JSONObject()
+                        .put("profileId", profileId)
+                        .put("date", date.toString()))
+                }
+            })
         return root.toString(2)
     }
 
@@ -146,6 +162,12 @@ object BackupFile {
             ExerciseTick(o.getLong("profileId"), LocalDate.parse(o.getString("date")), o.getString("exerciseId"))
         }
 
+        // Not in backups made before the page of questions for the doctor.
+        val questions = root.optJSONArray("questions").objects().map { o ->
+            Question(o.getLong("id"), o.getLong("profileId"), o.getString("text"), o.getBoolean("answered"))
+        }
+        val visits = root.optJSONArray("visits").objects().map { o -> o.getLong("profileId") to LocalDate.parse(o.getString("date")) }
+
         val profileIds = profiles.map { it.id }.toSet()
         require(profileIds.size == profiles.size) { "duplicate profile ids" }
         require(growth.all { it.profileId in profileIds }) { "growth entry without a profile" }
@@ -158,8 +180,12 @@ object BackupFile {
         require(skipped.toSet().size == skipped.size) { "duplicate skipped doses" }
         require(exerciseLog.all { it.profileId in profileIds }) { "exercise tick without a profile" }
         require(exerciseLog.toSet().size == exerciseLog.size) { "duplicate exercise ticks" }
+        require(questions.all { it.profileId in profileIds }) { "question without a profile" }
+        require(questions.map { it.id }.toSet().size == questions.size) { "duplicate question ids" }
+        require(visits.all { it.first in profileIds }) { "visit without a profile" }
+        require(visits.map { it.first }.toSet().size == visits.size) { "two visits for one profile" }
 
-        return Repository.Snapshot(profiles, growth, doses, milestones, skipped, exerciseLog)
+        return Repository.Snapshot(profiles, growth, doses, milestones, skipped, exerciseLog, questions, visits)
     }
 
     /** Checks that the values make sense; everything the app itself can save passes. */
@@ -194,6 +220,9 @@ object BackupFile {
         }
         s.skipped.forEach { (_, doseId) -> require(doseId.isId()) { "bad skipped dose" } }
         s.exerciseLog.forEach { require(it.exerciseId.isId() && it.date.inRange()) { "bad exercise tick" } }
+        s.questions.forEach { require(it.id > 0 && it.text.isNotBlank() && it.text.length <= Question.MAX_LENGTH) { "bad question" } }
+        // A visit can be planned further ahead than anything else is written.
+        s.visits.forEach { (_, date) -> require(!date.isBefore(OLDEST) && !date.isAfter(today.plusYears(3))) { "bad visit" } }
     }
 
     private fun JSONArray?.objects(): List<JSONObject> =

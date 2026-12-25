@@ -26,8 +26,4 @@ object ExerciseRoutine {
      */
     fun current(done: Set<String>?, exerciseIds: List<String>): Int =
         exerciseIds.indexOfFirst { done?.contains(it) != true }.let { if (it == -1) exerciseIds.size else it }
-
-    /** The day's share of the program, 0..1, for its moon. */
-    fun progress(done: Set<String>?, exerciseIds: List<String>): Float =
-        if (exerciseIds.isEmpty()) 0f else doneCount(done, exerciseIds) / exerciseIds.size.toFloat()
 }

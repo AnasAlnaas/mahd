@@ -50,7 +50,7 @@ object MoonSky {
     /** How much of the disc is lit at [phase], 0..1. */
     fun litShare(phase: Float): Float = ((1 - cos(Math.toRadians(phase.toDouble()))) / 2).toFloat()
 
-    /** The waxing phase whose lit part is exactly [share] of the disc: a moon used to show progress. */
+    /** The waxing phase whose lit part is exactly [share] of the disc: a moon that counts things done, never a wait. */
     fun phaseFor(share: Float): Float = Math.toDegrees(acos(1 - 2.0 * share.coerceIn(0f, 1f))).toFloat()
 
     private fun sinDeg(x: Double) = sin(Math.toRadians(x))

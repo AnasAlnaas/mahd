@@ -136,6 +136,11 @@ class Prefs(context: Context) {
 
     fun markNotified(key: String) = sp.edit { putBoolean("$NOTIFIED_PREFIX$key", true) }
 
+    /** "profile:day" of the visit whose page of questions was already opened by itself. */
+    var visitPageShown: String?
+        get() = sp.getString(KEY_VISIT_SHOWN, null)
+        set(value) = sp.edit { putString(KEY_VISIT_SHOWN, value) }
+
     fun lastNotifiedWeek(profileId: Long): Int = sp.getInt("$WEEK_PREFIX$profileId", -1)
 
     fun setLastNotifiedWeek(profileId: Long, week: Int) = sp.edit { putInt("$WEEK_PREFIX$profileId", week) }
@@ -156,7 +161,7 @@ class Prefs(context: Context) {
 
     fun resetReminderBookkeeping() = sp.edit {
         sp.all.keys
-            .filter { it.startsWith(NOTIFIED_PREFIX) || it.startsWith(WEEK_PREFIX) || it == KEY_LAST_CHECK }
+            .filter { it.startsWith(NOTIFIED_PREFIX) || it.startsWith(WEEK_PREFIX) || it == KEY_LAST_CHECK || it == KEY_VISIT_SHOWN }
             .forEach { remove(it) }
     }
 
@@ -180,6 +185,7 @@ class Prefs(context: Context) {
         private const val KEY_REMINDER_PROMPT_DISMISSED = "reminder_prompt_dismissed"
         private const val KEY_LAST_CHECK = "last_reminder_check"
         private const val KEY_UPDATE_ASKED = "update_prompt_date"
+        private const val KEY_VISIT_SHOWN = "visit_page_shown"
         private const val NOTIFIED_PREFIX = "notified:"
         private const val WEEK_PREFIX = "pregnancy_week:"
     }

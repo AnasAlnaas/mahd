@@ -95,4 +95,12 @@ internal val FATHER_STRINGS: Map<Int, Int> = mapOf(
     R.string.moment_moon_text to R.string.moment_moon_text_m,
     R.string.moment_measure_text to R.string.moment_measure_text_m,
     R.string.moment_measure_first to R.string.moment_measure_first_m,
+    R.string.questions_row to R.string.questions_row_m,
+    R.string.questions_empty to R.string.questions_empty_m,
+    R.string.questions_hint to R.string.questions_hint_m,
+    R.string.questions_add to R.string.questions_add_m,
+    R.string.visit_hint to R.string.visit_hint_m,
+    R.string.notify_visit_none to R.string.notify_visit_none_m,
+    R.string.search_label to R.string.search_label_m,
+    R.string.search_none to R.string.search_none_m,
 )

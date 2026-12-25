@@ -33,6 +33,7 @@ import ly.mahd.app.ui.components.LocalToday
 import ly.mahd.app.ui.theme.MahdTheme
 import ly.mahd.app.util.AppLocale
 import ly.mahd.app.util.AppUpdates
+import ly.mahd.app.widget.SlipWidget
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
@@ -131,6 +132,12 @@ class MainActivity : ComponentActivity() {
         // If today's reminder check has not run yet (late or missing alarm), run it now.
         ReminderReceiver.runIfDue(this)
         updates.onResume()
+    }
+
+    /** Whatever she changed (a dose, the profile, the colours) shows on the home screen's slip when she returns to it. */
+    override fun onStop() {
+        super.onStop()
+        SlipWidget.refresh(this)
     }
 
     override fun onDestroy() {

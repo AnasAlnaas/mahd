@@ -33,9 +33,13 @@ Reference: the owner's canvas, design J. Every page is drawn this way since 2026
 ### Moons (`components/PencilMoon.kt`)
 - `DrawnMoon` (one per page, large) and `SmallMoon` (margin, tabs, rows): real pencil texture, cut to the phase.
 - **Tonight's moon is the real one** (`logic/MoonSky`), leaning as it does over Libya, its dark side shaded in graphite
-  by day. Moons that show progress stand upright and are lit by exactly their share (`MoonSky.phaseFor`).
+  by day. The nine moons of a pregnancy stand upright (`MoonSky.phaseFor`). Any other moon is only a mark: empty, lightly coloured, or full.
 - One pencil per subject: rose = vaccines (blue for the father), gold = skills, teal = growth, violet = the mother's own
-  pages. A pregnancy is one moon filled week by week by one pencil (never several colours: owner, 2026-12-24). An empty ring = a moon still to come.
+  pages. One pencil for each moon (owner, 2026-12-24). An empty ring = a moon still to come.
+- **One moon is one real month of 29 or 30 days** (owner, 2026-12-25). A longer wait is a row of moons, never one moon filled more slowly:
+  nine for a pregnancy, forty nights for الأربعين, about five until a vaccine 147 days away. Within a month, the wait ends "when the moon looks like this".
+- **Things done are a pencil bar, never a moon** (owner, 2026-12-25; `components/PencilBar.kt`): a thin pencil frame across the page, coloured in
+  from the right in the subject's pencil, its number written over it. The frame is graphite, not the pen's blue: it cannot be tapped.
 
 ### Ink (`theme/Notebook.kt` is the source of truth; day / night, mother / father)
 Paper #FAF9F5 / #262D38 · print #2C2D31 / #E2DED4 · pen #2A3D70 / #F1E7CF · red pen #B3262E / #F0A09B, only for
@@ -48,8 +52,14 @@ OFL, in `res/font`, licences in `assets/licenses`. Aref Ruqaa has no ﷺ or Qur'
 ### Motion
 - Changing tab turns the page about the spine (620 ms). On the page, only lines opened by a tap unfold, and a small moon
   fills when something is recorded.
-- A pencil colours the large moon the first time a page is opened, and when its phase changes; then it is put away.
+- A pencil colours the large moon, or the bar, the first time a page is opened and when it changes; then it is put away.
 - Nothing loops, except an exercise's two pose pictures taking turns (owner, 2026-10-16). With the phone's animations off, everything is simply there.
+
+### Outside the app
+- The slip on the home screen is a torn piece of the same page: ruled, with its margin line and one moon. The writing grows with the slip,
+  and a sentence is wrapped rather than cut.
+- Things drawn at their true size (weeks 4–12) stand beside a pencil ruler, so the size can be believed.
+- What was found by the search is marked with the same highlighter as the titles; an answered question is struck through with a pen.
 
 ### Banned on ruled paper
 Filled cards, frames around reading text, emoji or icons as decoration, letter-spacing, progress rings, washi tape/stickers/clips or other scrapbook clutter, writing that floats

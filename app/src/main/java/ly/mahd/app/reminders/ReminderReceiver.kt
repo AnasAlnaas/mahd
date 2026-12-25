@@ -17,6 +17,7 @@ import ly.mahd.app.logic.ChildAge
 import ly.mahd.app.logic.Holiday
 import ly.mahd.app.logic.LibyaCalendar
 import ly.mahd.app.logic.Moment
+import ly.mahd.app.logic.DoctorVisit
 import ly.mahd.app.logic.MomentKind
 import ly.mahd.app.logic.MomentRules
 import ly.mahd.app.logic.MoonSky
@@ -26,6 +27,7 @@ import ly.mahd.app.logic.PregnancyMath
 import ly.mahd.app.logic.ReminderRules
 import ly.mahd.app.logic.VaccinePlanner
 import ly.mahd.app.ui.Routes
+import ly.mahd.app.ui.screens.visitTitle
 import ly.mahd.app.util.AppLocale
 import ly.mahd.app.util.Format
 import java.time.LocalDate
@@ -127,8 +129,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 else -> res.getString(if (item.kind == AdviceKind.QURAN) R.string.advice_title_quran else R.string.advice_title_hadith)
             }
             // Beside the verses and hadith, the real moon of tonight.
-            val lit = if (fact) 1f else MoonSky.litShare(MoonSky.evening(today))
-            val note = NotebookNote(title, item.displayText, item.source, lit) { if (fact) it.teal else it.gold }
+            val note = NotebookNote(title, item.displayText, item.source, sky = if (fact) null else MoonSky.evening(today)) { if (fact) it.teal else it.gold }
             return send(context, NotificationKind.ADVICE, key, note, profile.id, Routes.HOME)
         }
 
@@ -172,23 +173,22 @@ class ReminderReceiver : BroadcastReceiver() {
                 MomentKind.SKILLS -> {
                     val group = app.content.milestones.groups.first { it.months == moment.value }
                     val text = res.getString(R.string.moment_skills_text, group.title)
-                    NotebookNote(res.getString(R.string.moment_skills_title, name), text, lit = 0.25f) { it.gold } to Routes.MILESTONES
+                    NotebookNote(res.getString(R.string.moment_skills_title, name), text) { it.gold } to Routes.MILESTONES
                 }
                 MomentKind.FIRST_FOODS ->
                     NotebookNote(res.getString(R.string.moment_foods_title), res.getString(R.string.moment_foods_text, name)) { it.teal } to Routes.CHILD_FOODS
                 MomentKind.AGE -> {
                     val age = Format.age(res, Period.ofMonths(moment.value).normalized())
                     val text = res.getString(R.string.moment_age_text, age, moonsSinceBirth())
-                    // A year is one whole moon.
-                    val part = moment.value % 12
-                    NotebookNote(res.getString(R.string.moment_age_title, name), text, lit = if (part == 0) 1f else part / 12f) { it.gold } to Routes.HOME
+                    // A whole moon: another whole month.
+                    NotebookNote(res.getString(R.string.moment_age_title, name), text) { it.gold } to Routes.HOME
                 }
                 MomentKind.HOSPITAL_BAG -> {
                     val all = app.content.hospitalBag.allIds
                     val packed = all.count { it in app.prefs.hospitalBag.value[profile.id].orEmpty() }
                     val left = Format.days(res, PregnancyMath.daysUntilDue(profile.dueDate ?: today, today))
                     val text = res.getString(R.string.moment_bag_text, left, res.getString(R.string.bag_progress, packed.toString(), all.size.toString()))
-                    NotebookNote(res.getString(R.string.bag_title), text, lit = packed / all.size.toFloat()) { it.violet } to Routes.HOSPITAL_BAG
+                    NotebookNote(res.getString(R.string.bag_title), text) { it.violet } to Routes.HOSPITAL_BAG
                 }
                 MomentKind.FULL_MOON ->
                     NotebookNote(res.getString(R.string.moment_moon_title), res.getString(R.string.moment_moon_text, name)) { it.sun } to Routes.PHOTOS
@@ -196,7 +196,7 @@ class ReminderReceiver : BroadcastReceiver() {
                     val last = app.repository.growthNow(profile.id).lastOrNull()?.date
                     val text = if (last == null) res.getString(R.string.moment_measure_first)
                     else res.getString(R.string.moment_measure_text, Format.months(res, ChildAge.period(last, today).toTotalMonths().toInt().coerceAtLeast(1)))
-                    NotebookNote(res.getString(R.string.moment_measure_title, name), text, lit = 0.5f) { it.teal } to Routes.GROWTH
+                    NotebookNote(res.getString(R.string.moment_measure_title, name), text) { it.teal } to Routes.GROWTH
                 }
             }
         }
@@ -232,7 +232,7 @@ class ReminderReceiver : BroadcastReceiver() {
         }
 
         /** A new week of pregnancy: how big the baby is now; for the father, how to help when a new stage begins. */
-        private fun weekNote(app: MahdApp, res: Resources, week: Int): NotebookNote {
+        private fun weekNote(app: MahdApp, res: Resources, week: Int, today: LocalDate): NotebookNote {
             val size = res.getString(R.string.baby_size_now, app.content.pregnancy.week(week).size)
             val stage = app.content.pregnancy.fatherStage(week)?.takeIf { it.fromWeek == week && app.prefs.parent.value == Parent.FATHER }
             val third = PregnancyMath.trimester(week)
@@ -242,7 +242,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 res.getString(R.string.notify_new_week_title, week.toString())
             }
             val text = "$size. ${stage?.support ?: res.getString(R.string.notify_new_week_text)}"
-            return NotebookNote(title, text, lit = week / PregnancyMath.TERM_WEEKS.toFloat()) { it.rose }
+            return NotebookNote(title, text, sky = MoonSky.evening(today)) { it.sun }
         }
 
         /** Everything about [profile] that has its own day. Returns true if something was sent today. */
@@ -251,11 +251,25 @@ class ReminderReceiver : BroadcastReceiver() {
             val prefs = app.prefs
             var sent = false
 
+            // A visit to the doctor: the day before, and on its day.
+            val page = app.repository.doctorPageNow(profile.id)
+            val visitIn = DoctorVisit.daysUntil(page.visit, today)
+            if (visitIn != null && visitIn <= 1) {
+                val key = "visit:${DoctorVisit.key(profile.id, today.plusDays(visitIn.toLong()))}:$visitIn"
+                val open = page.open.size
+                val text = if (open == 0) res.getString(R.string.notify_visit_none)
+                else res.getString(R.string.notify_visit_questions, res.getQuantityString(R.plurals.questions, open, open.toString()))
+                if (!prefs.wasNotified(key)) {
+                    val note = NotebookNote(visitTitle(res, profile, visitIn), text) { it.violet }
+                    if (send(context, NotificationKind.REMINDER, key, note, profile.id, Routes.QUESTIONS)) sent = true
+                }
+            }
+
             if (profile.isPregnancy && profile.dueDate != null) {
                 val week = PregnancyMath.gestationalAge(profile.dueDate, today).weeks
                 val last = prefs.lastNotifiedWeek(profile.id)
                 if (last in 0 until week && week in 4..42) {
-                    val note = weekNote(app, res, week)
+                    val note = weekNote(app, res, week, today)
                     if (Notifications.post(context, NotificationKind.REMINDER, "week:${profile.id}:$week", note, profile.id, Routes.PREGNANCY)) sent = true
                 }
                 if (last != week) prefs.setLastNotifiedWeek(profile.id, week)
@@ -266,7 +280,6 @@ class ReminderReceiver : BroadcastReceiver() {
                 val given = app.repository.dosesNow(profile.id)
                 val skipped = app.repository.skippedDosesNow(profile.id)
                 val plans = VaccinePlanner.plan(app.content.vaccines, birth, given, today, skipped)
-                val progress = VaccinePlanner.summary(plans).progress
                 for (plan in plans) {
                     if (plan.isComplete) continue
                     val d = plan.daysUntilDue
@@ -282,7 +295,7 @@ class ReminderReceiver : BroadcastReceiver() {
                     } + vaccineDayNote(res, today, d)
                     // Only mark as sent if it was really shown, so a reminder is not lost
                     // when notifications are blocked and later allowed.
-                    val note = NotebookNote(title, text, lit = progress) { it.rose }
+                    val note = NotebookNote(title, text) { it.rose }
                     if (send(context, NotificationKind.REMINDER, key, note, profile.id, Routes.VACCINES)) sent = true
                 }
 
@@ -292,8 +305,7 @@ class ReminderReceiver : BroadcastReceiver() {
                     val key = "postnatal:$birth:${checkup.id}"
                     if (!prefs.wasNotified(key)) {
                         val text = res.getString(R.string.notify_checkup_text, checkup.text)
-                        val lit = PostpartumRules.day(birth, today) / PostpartumRules.DAYS.toFloat()
-                        val note = NotebookNote(checkup.title, text, lit = lit) { it.violet }
+                        val note = NotebookNote(checkup.title, text, sky = MoonSky.evening(today)) { it.violet }
                         if (send(context, NotificationKind.REMINDER, key, note, profile.id, Routes.POSTPARTUM)) sent = true
                     }
                 }

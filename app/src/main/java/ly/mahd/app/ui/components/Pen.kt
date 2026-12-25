@@ -2,7 +2,9 @@ package ly.mahd.app.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +27,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
@@ -41,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
@@ -56,6 +60,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -64,6 +69,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -383,9 +389,9 @@ fun AnswerMoon(chosen: Boolean, pencil: Pencil, size: Dp = 28.dp) {
     SmallMoon(phase, pencil, size = size)
 }
 
-/** Something to tick off a list: its moon is empty until it is done. */
+/** Something to tick off a list: its moon is empty until it is done. [struck] = a pen line goes through the words too. */
 @Composable
-fun TickEntry(text: String, done: Boolean, onChange: (Boolean) -> Unit, pencil: Pencil, modifier: Modifier = Modifier) {
+fun TickEntry(text: String, done: Boolean, onChange: (Boolean) -> Unit, pencil: Pencil, modifier: Modifier = Modifier, struck: Boolean = false) {
     val book = LocalNotebook.current
     val source = remember { MutableInteractionSource() }
     val words by animateColorAsState(if (done) book.print.copy(alpha = 0.62f) else book.print, AppMotion.slowEffects(), label = "done")
@@ -401,7 +407,37 @@ fun TickEntry(text: String, done: Boolean, onChange: (Boolean) -> Unit, pencil: 
     ) {
         Box(Modifier.width(FRAME_MARGIN), contentAlignment = Alignment.Center) { AnswerMoon(done, pencil) }
         Spacer(Modifier.width(FRAME_TEXT))
-        Text(text, Modifier.weight(1f), color = words, style = NotebookType.hint.grown())
+        val line by animateFloatAsState(if (done && struck) 1f else 0f, tween(420, easing = FastOutSlowInEasing), label = "struck")
+        var lines by remember { mutableStateOf<TextLayoutResult?>(null) }
+        Text(
+            text,
+            Modifier.weight(1f).drawWithContent {
+                drawContent()
+                lines?.let { strike(it, line, pencil.stroke) }
+            },
+            color = words,
+            style = NotebookType.hint.grown(),
+            onTextLayout = { lines = it },
+        )
+    }
+}
+
+/** A line drawn by hand through [text], from its first word on: [share] of it (0..1). */
+private fun DrawScope.strike(text: TextLayoutResult, share: Float, color: Color) {
+    if (share <= 0f) return
+    val widths = List(text.lineCount) { text.getLineRight(it) - text.getLineLeft(it) }
+    var pen = widths.sum() * share // how far the pen still goes
+    for (i in widths.indices) {
+        val length = minOf(pen, widths[i])
+        if (length <= 0f) return
+        val right = text.getLineRight(i)
+        val y = text.getLineTop(i) + (text.getLineBottom(i) - text.getLineTop(i)) * 0.60f
+        val path = Path().apply {
+            moveTo(right, y)
+            quadraticTo(right - length / 2, y - 3.dp.toPx(), right - length, y + 1.dp.toPx())
+        }
+        drawPath(path, color, style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round))
+        pen -= length
     }
 }
 
@@ -456,6 +492,13 @@ fun PenField(
     /** What is wrong with the answer, written under it in red. */
     problem: String? = null,
     keyboard: KeyboardOptions = KeyboardOptions.Default,
+    /** What the keyboard's own button does. */
+    onDone: (() -> Unit)? = null,
+    /** The answer may be longer than one line. */
+    long: Boolean = false,
+    @DrawableRes icon: Int? = null,
+    /** With this, a filled-in field ends in a small cross that empties it: ([description], what it does). */
+    clear: Pair<String, () -> Unit>? = null,
 ) {
     val book = LocalNotebook.current
     var focused by remember { mutableStateOf(false) }
@@ -480,19 +523,29 @@ fun PenField(
                     if (problem != null) error(problem)
                 },
             textStyle = style.copy(color = book.print),
-            singleLine = true,
+            singleLine = !long,
             keyboardOptions = keyboard,
+            keyboardActions = KeyboardActions { if (onDone != null) onDone() else defaultKeyboardAction(keyboard.imeAction) },
             cursorBrush = SolidColor(book.ink),
             decorationBox = { field ->
-                Box(
+                Row(
                     Modifier
                         .fillMaxWidth()
                         .framedWords(line, width = if (focused) 2.2.dp else 1.5.dp, touch = Modifier)
                         .padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.CenterStart,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, color = book.print.copy(alpha = 0.6f), style = style)
-                    field()
+                    if (icon != null) Icon(painterResource(icon), null, Modifier.padding(end = 10.dp).size(22.dp), tint = book.ink)
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                        if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, color = book.print.copy(alpha = 0.6f), style = style)
+                        field()
+                    }
+                    if (clear != null && value.isNotEmpty()) {
+                        Box(
+                            Modifier.size(40.dp, 34.dp).clip(SMALL_TOUCH).clickable(role = Role.Button, onClick = clear.second),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(painterResource(R.drawable.ic_close), clear.first, Modifier.size(20.dp), tint = book.ink) }
+                    }
                 }
             },
         )

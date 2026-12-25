@@ -156,7 +156,7 @@ fun PregnancyFormScreen(app: MahdApp, existing: Profile?, onClose: () -> Unit, o
                     val ga = PregnancyMath.gestationalAge(due, today)
                     val fits = PregnancyMath.isPlausibleDueDate(due, today)
                     if (fits || (due == existing?.dueDate && due.isBefore(today))) {
-                        MarginEntry(mark = { SmallMoon(MoonSky.phaseFor(PregnancyMath.progress(ga)), rose) }) {
+                        MarginEntry(mark = { SmallMoon(MoonSky.evening(due), LocalNotebook.current.sun, size = 22.dp, sky = true) }) {
                             Written(stringResource(R.string.computed_due_date, Format.date(due)), style = NotebookType.entry, color = rose.text)
                             Written(
                                 if (fits) stringResource(R.string.computed_current_week, Format.gestationalAge(res, ga.weeks, ga.days))

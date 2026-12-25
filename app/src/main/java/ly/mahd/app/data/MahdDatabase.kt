@@ -67,6 +67,7 @@ class MahdDatabase(context: Context) : SQLiteOpenHelper(context, NAME, null, VER
         createVaccineSkips(db)
         createPhotos(db)
         createExerciseLog(db)
+        createQuestions(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -76,6 +77,30 @@ class MahdDatabase(context: Context) : SQLiteOpenHelper(context, NAME, null, VER
         if (oldVersion < 3) createPhotos(db)
         if (oldVersion < 4) db.execSQL("ALTER TABLE profiles ADD COLUMN birth_type TEXT") // natural / caesarean
         if (oldVersion < 5) createExerciseLog(db)
+        if (oldVersion < 6) createQuestions(db)
+    }
+
+    /** The questions for the doctor, and the day of the next visit (one for each profile). */
+    private fun createQuestions(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS questions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+                text TEXT NOT NULL,
+                answered INTEGER NOT NULL DEFAULT 0
+            )
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS questions_profile ON questions(profile_id)")
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS visits (
+                profile_id INTEGER PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE,
+                date TEXT NOT NULL
+            )
+            """.trimIndent()
+        )
     }
 
     /** The daily exercise program: which exercise was done on which day (one row per tick). */
@@ -122,6 +147,6 @@ class MahdDatabase(context: Context) : SQLiteOpenHelper(context, NAME, null, VER
 
     companion object {
         const val NAME = "mahd.db"
-        const val VERSION = 5
+        const val VERSION = 6
     }
 }

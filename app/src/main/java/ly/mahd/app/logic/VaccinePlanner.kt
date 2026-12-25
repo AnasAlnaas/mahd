@@ -72,9 +72,7 @@ object VaccinePlanner {
      * [given] doses recorded out of [total] doses that apply to this child (skipped and expired doses
      * are left out), and how many of the remaining ones are already [lateDoses].
      */
-    data class Summary(val given: Int, val total: Int, val lateDoses: Int) {
-        val progress: Float get() = if (total == 0) 1f else given / total.toFloat()
-    }
+    data class Summary(val given: Int, val total: Int, val lateDoses: Int)
 
     fun summary(plans: List<VisitPlan>): Summary {
         val given = plans.sumOf { it.givenCount }

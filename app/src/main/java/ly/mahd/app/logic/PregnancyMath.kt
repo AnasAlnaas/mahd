@@ -33,8 +33,8 @@ object PregnancyMath {
         else -> 3
     }
 
-    /** Fraction of the 40 weeks done, for progress bars. */
-    fun progress(age: GestationalAge): Float = (age.totalDays / TERM_DAYS.toFloat()).coerceIn(0f, 1f)
+    /** The day on which week [week] begins. */
+    fun weekStart(dueDate: LocalDate, week: Int): LocalDate = lastPeriodFromDueDate(dueDate).plusWeeks(week.toLong())
 
     /**
      * A due date makes sense if the pregnancy is between 0 and 44 weeks today

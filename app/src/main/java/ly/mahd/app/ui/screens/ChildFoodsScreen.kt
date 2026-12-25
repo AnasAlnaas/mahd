@@ -3,6 +3,7 @@ package ly.mahd.app.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,19 +53,22 @@ import ly.mahd.app.ui.theme.NotebookType
  * foods, general and Libyan, each with the way to serve it at the child's age.
  */
 @Composable
-fun ChildFoodsScreen(app: MahdApp, profile: Profile, onBack: () -> Unit) {
+fun ChildFoodsScreen(app: MahdApp, profile: Profile, onBack: () -> Unit, openFood: String? = null) {
     val content = app.content.childFoods
     val today = LocalToday.current
     val birth = profile.birthDate ?: return
     val months = ChildAge.months(birth, today)
-    var partIndex by rememberSaveable { mutableIntStateOf(0) }
+    // Opened at one food (from the search): the list, open at it. Its two items before the foods are the choices.
+    val firstFood = remember(openFood) { content.foods.indexOfFirst { it.id == openFood } }
+    var partIndex by rememberSaveable { mutableIntStateOf(if (firstFood >= 0) 1 else 0) }
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = if (firstFood >= 0) firstFood + 2 else 0)
 
     // null = every group.
     var group by rememberSaveable { mutableStateOf<String?>(null) }
     val foods = remember(group) { content.foods.filter { group == null || it.group == group } }
 
     NotebookScreen(stringResource(R.string.foods_title), onBack) {
-        NotebookList {
+        NotebookList(list) {
             item(key = "parts") {
                 PenChoice(
                     options = listOf(stringResource(R.string.foods_part_guide), stringResource(R.string.foods_part_list)),
@@ -89,7 +93,7 @@ fun ChildFoodsScreen(app: MahdApp, profile: Profile, onBack: () -> Unit) {
                         BlankLine()
                     }
                 }
-                items(foods, key = { it.id }) { Column(Modifier.animateItem()) { FoodEntry(it, months) } }
+                items(foods, key = { it.id }) { Column(Modifier.animateItem()) { FoodEntry(it, months, startOpen = it.id == openFood) } }
             }
             item(key = "source") {
                 Column(Modifier.animateItem()) {
@@ -120,7 +124,7 @@ private fun FoodGuide(content: ChildFoodsContent, months: Double) {
 
     SectionTitle(stringResource(R.string.foods_stages_title), pencil = teal)
     ChildFoods.stagesInOrder(content, months).forEach { stage ->
-        StageEntry(stage, isNow = stage == now, share = (content.stages.indexOf(stage) + 1) / content.stages.size.toFloat())
+        StageEntry(stage, isNow = stage == now)
     }
 
     SectionTitle(stringResource(R.string.foods_safety_title), pencil = teal)
@@ -138,7 +142,7 @@ private fun FoodGuide(content: ChildFoodsContent, months: Double) {
 
 /** One stage; tapping it opens or closes its points. The child's stage opens by itself. */
 @Composable
-private fun StageEntry(stage: FoodStage, isNow: Boolean, share: Float) {
+private fun StageEntry(stage: FoodStage, isNow: Boolean) {
     var open by rememberSaveable(stage.id) { mutableStateOf(isNow) }
     val teal = LocalNotebook.current.teal
     FramedEntry(
@@ -149,15 +153,15 @@ private fun StageEntry(stage: FoodStage, isNow: Boolean, share: Float) {
         end = EntryEnd.Fold(open),
         clickLabel = stringResource(if (open) R.string.visit_fold else R.string.visit_expand),
         line = if (isNow) teal.stroke else LocalNotebook.current.frame,
-        mark = { SmallMoon(MoonSky.phaseFor(share), teal) },
+        mark = { SmallMoon(MoonSky.FULL, teal) },
     )
     AnimatedVisibility(open, enter = unfold(), exit = fold()) { Column { Points(stage.points, teal.text) } }
 }
 
 /** One food: its tags and the way to serve it now; tapping shows every age and the food's note. */
 @Composable
-private fun FoodEntry(food: Food, months: Double) {
-    var open by rememberSaveable(food.id) { mutableStateOf(false) }
+private fun FoodEntry(food: Food, months: Double, startOpen: Boolean) {
+    var open by rememberSaveable(food.id) { mutableStateOf(startOpen) }
     val book = LocalNotebook.current
     val allowed = ChildFoods.allowed(food, months)
     val now = ChildFoods.serveFor(food, months)
@@ -193,7 +197,7 @@ private fun FoodEntry(food: Food, months: Double) {
         Column {
             food.serve.forEach { step ->
                 val current = step == now && allowed
-                MarginEntry(mark = { SmallMoon(MoonSky.phaseFor(bandShare(step.fromMonths)), book.teal) }) {
+                MarginEntry(mark = { SmallMoon(MoonSky.FULL, book.teal) }) {
                     Written(
                         stringResource(bandLabel(step.fromMonths)),
                         style = NotebookType.entry,
@@ -224,10 +228,3 @@ private fun bandLabel(fromMonths: Int): Int = when {
 }
 
 private fun bandFrom(fromMonths: Int): Int = if (fromMonths >= 12) R.string.foods_from_12 else R.string.foods_from_9
-
-/** How full the moon of an age band is: a third, two thirds, full. */
-private fun bandShare(fromMonths: Int): Float = when {
-    fromMonths >= 12 -> 1f
-    fromMonths >= 9 -> 0.6f
-    else -> 0.3f
-}

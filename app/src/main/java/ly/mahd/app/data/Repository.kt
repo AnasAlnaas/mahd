@@ -195,6 +195,44 @@ class Repository(private val database: MahdDatabase) {
         }
     }
 
+    // ---------- Questions for the doctor ----------
+
+    fun doctorPage(profileId: Long): Flow<DoctorPage> = observe { queryDoctorPage(it, profileId) }
+
+    fun doctorPageNow(profileId: Long): DoctorPage = queryDoctorPage(database.readableDatabase, profileId)
+
+    suspend fun addQuestion(profileId: Long, text: String): Long = write {
+        it.insertOrThrow("questions", null, Question(0, profileId, text.trim().take(Question.MAX_LENGTH)).toValues())
+    }
+
+    suspend fun setQuestionAnswered(id: Long, answered: Boolean) = write {
+        it.update("questions", ContentValues().apply { put("answered", if (answered) 1 else 0) }, "id = ?", arrayOf(id.toString()))
+    }
+
+    suspend fun deleteQuestion(id: Long) = write { it.delete("questions", "id = ?", arrayOf(id.toString())) }
+
+    /** Sets the day of the next visit; null = none. */
+    suspend fun setVisit(profileId: Long, date: LocalDate?) = write { db ->
+        if (date == null) {
+            db.delete("visits", "profile_id = ?", arrayOf(profileId.toString()))
+        } else {
+            db.insertWithOnConflict("visits", null, visitValues(profileId, date), SQLiteDatabase.CONFLICT_REPLACE)
+        }
+    }
+
+    private fun visitValues(profileId: Long, date: LocalDate) = ContentValues().apply {
+        put("profile_id", profileId)
+        put("date", date.toString())
+    }
+
+    private fun queryDoctorPage(db: SQLiteDatabase, profileId: Long): DoctorPage {
+        val args = arrayOf(profileId.toString())
+        return DoctorPage(
+            questions = db.rawQuery("SELECT * FROM questions WHERE profile_id = ? ORDER BY id", args).use { c -> c.mapRows { it.toQuestion() } },
+            visit = db.rawQuery("SELECT date FROM visits WHERE profile_id = ?", args).use { c -> c.mapRows { it.date("date") }.firstOrNull() },
+        )
+    }
+
     // ---------- Photos ----------
 
     /** One child's photos, oldest first. */
@@ -257,6 +295,8 @@ class Repository(private val database: MahdDatabase) {
             exerciseLog = db.rawQuery("SELECT * FROM exercise_log ORDER BY date", null).use { c ->
                 c.mapRows { ExerciseTick(it.long("profile_id"), it.date("date")!!, it.string("exercise_id")!!) }
             },
+            questions = db.rawQuery("SELECT * FROM questions ORDER BY id", null).use { c -> c.mapRows { it.toQuestion() } },
+            visits = db.rawQuery("SELECT * FROM visits", null).use { c -> c.mapRows { it.long("profile_id") to it.date("date")!! } },
         )
     }
 
@@ -273,6 +313,8 @@ class Repository(private val database: MahdDatabase) {
             .filter { it.profileId in sameChildren }
         db.delete("photos", null, null)
         db.delete("exercise_log", null, null)
+        db.delete("questions", null, null)
+        db.delete("visits", null, null)
         db.delete("milestone_answers", null, null)
         db.delete("vaccine_skips", null, null)
         db.delete("vaccine_doses", null, null)
@@ -311,6 +353,8 @@ class Repository(private val database: MahdDatabase) {
                 put("exercise_id", t.exerciseId)
             })
         }
+        snapshot.questions.forEach { q -> db.insertOrThrow("questions", null, q.toValues().apply { put("id", q.id) }) }
+        snapshot.visits.forEach { (profileId, date) -> db.insertOrThrow("visits", null, visitValues(profileId, date)) }
         keptPhotos.forEach { p -> db.insertOrThrow("photos", null, p.toValues().apply { put("id", p.id) }) }
     }
 
@@ -324,6 +368,9 @@ class Repository(private val database: MahdDatabase) {
         val skipped: List<Pair<Long, String>> = emptyList(),
         /** The daily exercise program's ticks. */
         val exerciseLog: List<ExerciseTick> = emptyList(),
+        /** The questions for the doctor, and (profileId, day) of each next visit. */
+        val questions: List<Question> = emptyList(),
+        val visits: List<Pair<Long, LocalDate>> = emptyList(),
     )
 }
 
@@ -339,6 +386,14 @@ private fun Cursor.string(column: String): String? =
     getColumnIndexOrThrow(column).let { if (isNull(it)) null else getString(it) }
 
 private fun Cursor.long(column: String): Long = getLong(getColumnIndexOrThrow(column))
+
+private fun Cursor.toQuestion() = Question(long("id"), long("profile_id"), string("text").orEmpty(), int("answered") != 0)
+
+private fun Question.toValues() = ContentValues().apply {
+    put("profile_id", profileId)
+    put("text", text)
+    put("answered", if (answered) 1 else 0)
+}
 
 private fun Cursor.int(column: String): Int = getInt(getColumnIndexOrThrow(column))
 

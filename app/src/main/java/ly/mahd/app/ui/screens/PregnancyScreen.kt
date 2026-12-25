@@ -21,7 +21,9 @@ import ly.mahd.app.content.PregnancyWeek
 import ly.mahd.app.content.fatherStage
 import ly.mahd.app.data.Parent
 import ly.mahd.app.data.Profile
+import ly.mahd.app.logic.MoonSky
 import ly.mahd.app.logic.PregnancyMath
+import ly.mahd.app.logic.TrueSize
 import ly.mahd.app.ui.Navigator
 import ly.mahd.app.ui.Routes
 import ly.mahd.app.ui.components.ButtonRow
@@ -38,6 +40,7 @@ import ly.mahd.app.ui.components.PenButton
 import ly.mahd.app.ui.components.Remark
 import ly.mahd.app.ui.components.SectionTitle
 import ly.mahd.app.ui.components.Smile
+import ly.mahd.app.ui.components.TrueSizeDrawing
 import ly.mahd.app.ui.components.WideButton
 import ly.mahd.app.ui.components.Written
 import ly.mahd.app.ui.components.fold
@@ -61,6 +64,8 @@ fun PregnancyScreen(app: MahdApp, profile: Profile, nav: Navigator, initialWeek:
     val pager = rememberPagerState(initialPage = (initialWeek ?: currentWeek).coerceIn(1, content.lastWeek) - 1) { content.lastWeek }
     // The week mostly on screen: the number and the moons follow it during a swipe.
     val week = pager.currentPage + 1
+    val due = profile.dueDate
+    val night = due?.let { if (week == currentWeek) today else PregnancyMath.weekStart(it, week) }
     val scope = rememberCoroutineScope()
     fun goTo(w: Int) {
         scope.launch { pager.animateScrollToPage(w.coerceIn(1, content.lastWeek) - 1, animationSpec = AppMotion.defaultSpatial()) }
@@ -73,17 +78,24 @@ fun PregnancyScreen(app: MahdApp, profile: Profile, nav: Navigator, initialWeek:
             artHeight = MOON_ART,
             art = {
                 val number = stringResource(R.string.pregnancy_week_number, week.toString())
+                // The real moon: tonight's, or that of the night on which another week begins.
                 MoonArt(
-                    share = week / PregnancyMath.TERM_WEEKS.toFloat(),
-                    pencil = book.rose,
+                    sky = MoonSky.evening(night ?: today),
+                    pencil = book.sun,
                     description = number,
                     heading = number,
                     firstTime = firstTime,
-                    note = stringResource(trimesterName(PregnancyMath.trimester(week))),
+                    note = when (night) {
+                        null -> null
+                        today -> stringResource(R.string.home_moon_label)
+                        else -> stringResource(R.string.moon_of_night, Format.dayMonth(night))
+                    },
+                    noteColor = book.ink,
                     hint = if (week == currentWeek) stringResource(R.string.this_is_your_week) else null,
                 )
             },
         ) {
+            if (due != null && night != null) PregnancyMoons(due, night, PregnancyMath.trimester(week))
             ButtonRow {
                 PenButton(
                     stringResource(R.string.previous_week),
@@ -147,6 +159,10 @@ private fun WeekDetail(w: PregnancyWeek, fatherStage: FatherStage?) {
             }
         }
         parts.forEach { Written(it, style = NotebookType.small) }
+        if (w.week in TrueSize.WEEKS && w.lengthCm != null) {
+            TrueSizeDrawing(w.week, w.size, w.lengthCm)
+            Written(stringResource(R.string.true_size), style = NotebookType.small)
+        }
         Written(w.baby)
         if (LocalParent.current == Parent.FATHER && fatherStage != null) {
             // The father: what his wife may be going through, and how he can help (instead of "your body" and the tip).

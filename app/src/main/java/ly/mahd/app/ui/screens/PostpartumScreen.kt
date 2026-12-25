@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -22,22 +23,27 @@ import ly.mahd.app.ui.components.BlankLine
 import ly.mahd.app.ui.components.FieldLabel
 import ly.mahd.app.ui.components.LocalParent
 import ly.mahd.app.ui.components.LocalToday
+import ly.mahd.app.ui.components.BAR_ART
 import ly.mahd.app.ui.components.MOON_ART
 import ly.mahd.app.ui.components.MarginEntry
 import ly.mahd.app.ui.components.MoonArt
+import ly.mahd.app.ui.components.MoonRows
 import ly.mahd.app.ui.components.NotebookPage
 import ly.mahd.app.ui.components.NotebookScreen
 import ly.mahd.app.ui.components.PenChoice
+import ly.mahd.app.ui.components.PencilDot
 import ly.mahd.app.ui.components.Points
 import ly.mahd.app.ui.components.Remark
 import ly.mahd.app.ui.components.SectionTitle
-import ly.mahd.app.ui.components.Smile
-import ly.mahd.app.ui.components.PencilDot
 import ly.mahd.app.ui.components.SmallMoon
+import ly.mahd.app.ui.components.Smile
+import ly.mahd.app.ui.components.ProgressArt
 import ly.mahd.app.ui.components.TickEntry
 import ly.mahd.app.ui.components.Warning
 import ly.mahd.app.ui.components.Written
+import ly.mahd.app.ui.components.lineHeight
 import ly.mahd.app.ui.components.rememberFirstTime
+import ly.mahd.app.ui.components.writingSpace
 import ly.mahd.app.ui.theme.AppMotion
 import ly.mahd.app.ui.theme.LocalNotebook
 import ly.mahd.app.ui.theme.NotebookType
@@ -69,12 +75,12 @@ fun PostpartumScreen(app: MahdApp, child: Profile, onBack: () -> Unit) {
     NotebookScreen(stringResource(R.string.postpartum_title), onBack) {
         NotebookPage(
             artHeight = MOON_ART,
-            // The day, as a moon filling over the forty days.
+            // The day, beside tonight's real moon.
             art = {
                 val words = if (day <= PostpartumRules.DAYS) stringResource(R.string.postpartum_day, day.toString())
                 else stringResource(R.string.postpartum_done)
                 MoonArt(
-                    share = day / PostpartumRules.DAYS.toFloat(),
+                    sky = MoonSky.evening(today),
                     pencil = violet,
                     description = words,
                     heading = words,
@@ -83,6 +89,7 @@ fun PostpartumScreen(app: MahdApp, child: Profile, onBack: () -> Unit) {
                 )
             },
         ) {
+            FortyNights(birth, day)
             // How the baby was born decides part of what follows.
             FieldLabel(stringResource(R.string.postpartum_birth_type))
             if (type == null) Written(stringResource(R.string.postpartum_birth_type_hint), style = NotebookType.small)
@@ -126,6 +133,29 @@ fun PostpartumScreen(app: MahdApp, child: Profile, onBack: () -> Unit) {
             if (!content.reviewed) Remark(stringResource(R.string.draft_notice))
         }
     }
+}
+
+/**
+ * الأربعين night by night, each with the moon it has in the sky: coloured up to tonight, sketched after it. The moon comes
+ * back to what it was on the night of the birth in the last row, about the thirtieth night.
+ */
+@Composable
+private fun FortyNights(birth: LocalDate, day: Int) {
+    val phases = remember(birth) { List(PostpartumRules.DAYS) { MoonSky.evening(birth.plusDays(it.toLong())) } }
+    val words = stringResource(R.string.postpartum_nights)
+    MoonRows(
+        phases,
+        columns = 10,
+        pencil = LocalNotebook.current.violet,
+        rowHeight = lineHeight(),
+        description = words,
+        modifier = Modifier.writingSpace(),
+        sky = true,
+        faintFrom = day,
+        marked = (day - 1).takeIf { day <= PostpartumRules.DAYS },
+    )
+    Written(words, style = NotebookType.small)
+    BlankLine()
 }
 
 /** How the baby was born: natural or caesarean. [selected] = null while the mother has not said. */
@@ -175,10 +205,10 @@ fun HospitalBagScreen(app: MahdApp, pregnancy: Profile, onBack: () -> Unit) {
     val firstTime = rememberFirstTime("bag:${pregnancy.id}")
     NotebookScreen(stringResource(R.string.bag_title), onBack) {
         NotebookPage(
-            artHeight = MOON_ART,
+            artHeight = BAR_ART,
             art = {
                 val words = stringResource(R.string.bag_progress, done.toString(), bag.allIds.size.toString())
-                MoonArt(done / bag.allIds.size.toFloat(), violet, description = words, heading = words, firstTime = firstTime)
+                ProgressArt(done, bag.allIds.size, violet, description = words, heading = words, firstTime = firstTime)
             },
         ) {
             Written(stringResource(R.string.bag_hint))

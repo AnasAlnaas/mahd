@@ -5,7 +5,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -26,6 +25,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -35,10 +36,13 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -50,6 +54,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -58,13 +64,14 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 import ly.mahd.app.R
+import ly.mahd.app.logic.MoonMonths
 import ly.mahd.app.logic.MoonSky
 import ly.mahd.app.ui.theme.LocalNotebook
 import ly.mahd.app.ui.theme.NotebookType
 import ly.mahd.app.ui.theme.Pencil
 
-/** How the moon leans in Libya's evening sky; moons that show progress stand upright. */
-private const val SKY_TILT = 24f
+/** How the moon leans in Libya's evening sky; moons that count something stand upright. */
+internal const val SKY_TILT = 24f
 
 /** One pencil's part of a drawn moon, from the edge [from] to the edge [to] (1 = right rim, 0 = middle, −1 = left rim). */
 private class Part(val image: ImageBitmap, val from: Float, val to: Float)
@@ -135,12 +142,12 @@ private val ART_TOP = 12.dp
 val MOON_ART = ART_TOP + ART_MOON + 22.dp
 
 /**
- * The drawing at the top of a page that counts something: its moon, lit by [share], and beside it the count as the page's
- * [heading], a handwritten [note] and a printed [hint].
+ * The drawing at the top of a page: its moon and beside it the page's [heading], a handwritten [note] and a printed [hint].
+ * It is the real moon in the phase [sky]: things done are counted by [ProgressArt].
  */
 @Composable
 fun BoxScope.MoonArt(
-    share: Float,
+    sky: Float,
     pencil: Pencil,
     description: String,
     heading: String,
@@ -149,7 +156,6 @@ fun BoxScope.MoonArt(
     note: String? = null,
     noteColor: Color = pencil.text,
     hint: String? = null,
-    over: @Composable BoxScope.() -> Unit = {},
 ) {
     val book = LocalNotebook.current
     BoxWithConstraints(Modifier.matchParentSize()) {
@@ -159,14 +165,14 @@ fun BoxScope.MoonArt(
         val left = ((maxWidth - notes - 16.dp - side) / 2).coerceIn(8.dp, 28.dp)
         Box(Modifier.align(Alignment.TopEnd).absoluteOffset(x = left, y = ART_TOP + (ART_MOON - side) / 2).size(side)) {
             DrawnMoon(
-                phase = MoonSky.phaseFor(share),
+                phase = sky,
                 pencil = pencil,
                 size = side,
                 description = description,
-                startPhase = if (firstTime) 2f else null,
+                sky = true,
+                startPhase = if (firstTime) sky - 34f else null,
                 startDelay = 600, // once the page has turned
             )
-            over()
         }
         Column(
             Modifier.align(Alignment.TopStart).padding(start = 18.dp, top = ART_TOP).width(notes).height(ART_MOON),
@@ -190,30 +196,148 @@ fun BoxScope.MoonArt(
     }
 }
 
-/** [MoonArt] further down a page: the ruled lines stop for it. */
+/** [ProgressArt] further down a page: the ruled lines stop for it. */
 @Composable
-fun MoonPatch(content: @Composable BoxScope.() -> Unit) {
-    Box(Modifier.fillMaxWidth().background(LocalNotebook.current.paper).wholeLines().height(MOON_ART), content = content)
+fun ArtPatch(content: @Composable BoxScope.() -> Unit) {
+    val paper = LocalNotebook.current.paper
+    // The frame of a button just above hangs a little into this place, so the blank paper begins under it.
+    val top = lineHeight() * 0.65f
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .drawBehind { drawRect(paper, Offset(0f, top.toPx()), Size(size.width, size.height - top.toPx())) }
+            .wholeLines()
+            .height(BAR_ART),
+        content = content,
+    )
 }
 
-/** A small pencil moon: a mark in the margin, on a tab or in a row. [sky] = a real moon, with its dark side shaded. */
+/**
+ * A small pencil moon: a mark in the margin, on a tab or in a row. [sky] = a real moon, with its dark side shaded.
+ * [strength] = how hard the pencil was pressed.
+ */
 @Composable
-fun SmallMoon(phase: Float, pencil: Pencil, modifier: Modifier = Modifier, size: Dp = 28.dp, sky: Boolean = false, shaded: Boolean = sky) {
+fun SmallMoon(
+    phase: Float,
+    pencil: Pencil,
+    modifier: Modifier = Modifier,
+    size: Dp = 28.dp,
+    sky: Boolean = false,
+    shaded: Boolean = sky,
+    strength: Float = 1f,
+) {
     val book = LocalNotebook.current
     val lit = bitmap(pencil.small)
     val shade = bitmap(R.drawable.moon_small_shade)
     val ring = bitmap(book.ringSmall)
-    Canvas(modifier.size(size)) {
-        val k = cos(phase.toRadians())
-        rotate(if (sky) SKY_TILT else 0f) {
-            if (shaded && book.shadeAlpha > 0f) {
-                drawPart(if (phase <= 180f) Part(shade, k, -1f) else Part(shade, 1f, -k), 0.8f, book.shadeAlpha * 0.87f)
+    Canvas(modifier.size(size)) { drawSmallMoon(phase, lit, shade.takeIf { shaded }, ring, book.shadeAlpha, sky, strength) }
+}
+
+/** The small moon over the whole drawing. The ring is always clear, however light the pencil in it. */
+private fun DrawScope.drawSmallMoon(
+    phase: Float,
+    lit: ImageBitmap,
+    shade: ImageBitmap?,
+    ring: ImageBitmap,
+    shadeAlpha: Float,
+    sky: Boolean,
+    strength: Float = 1f,
+    ringStrength: Float = 1f,
+) {
+    val k = cos(phase.toRadians())
+    rotate(if (sky) SKY_TILT else 0f) {
+        if (shade != null && shadeAlpha > 0f) {
+            drawPart(if (phase <= 180f) Part(shade, k, -1f) else Part(shade, 1f, -k), 0.8f, shadeAlpha * 0.87f * strength)
+        }
+        drawPart(if (phase <= 180f) Part(lit, 1f, k) else Part(lit, -k, -1f), 0.8f, strength)
+        drawSquare(ring, 1.166f, ringStrength)
+    }
+}
+
+/**
+ * Many small moons in rows of [columns], the first at the right, each row [rowHeight] tall. In one drawing: forty moons
+ * would otherwise open their pictures forty times. [faintFrom]: the moons from this one on are still to come, and only
+ * sketched. [marked] stands on a tint of its pencil: tonight.
+ */
+@Composable
+fun MoonRows(
+    phases: List<Float>,
+    columns: Int,
+    pencil: Pencil,
+    rowHeight: Dp,
+    description: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 24.dp,
+    sky: Boolean = false,
+    faintFrom: Int = phases.size,
+    marked: Int? = null,
+) {
+    val book = LocalNotebook.current
+    val lit = bitmap(pencil.small)
+    val shade = bitmap(R.drawable.moon_small_shade)
+    val ring = bitmap(book.ringSmall)
+    val rows = (phases.size + columns - 1) / columns
+    Canvas(modifier.fillMaxWidth().height(rowHeight * rows).semantics { contentDescription = description; role = Role.Image }) {
+        val cell = this.size.width / columns
+        val row = rowHeight.toPx()
+        // Smaller on a narrow phone, so that they never touch.
+        val side = min(size.toPx(), min(cell, row) * 0.86f)
+        phases.forEachIndexed { i, phase ->
+            val x = this.size.width - (i % columns + 0.5f) * cell
+            val y = (i / columns + 0.5f) * row
+            if (i == marked) {
+                val half = Size(min(cell, side * 1.36f), min(row, side * 1.36f)) / 2f
+                drawRoundRect(
+                    pencil.stroke, Offset(x - half.width, y - half.height), half * 2f, CornerRadius(8.dp.toPx()), alpha = 0.18f,
+                )
             }
-            drawPart(if (phase <= 180f) Part(lit, 1f, k) else Part(lit, -k, -1f), 0.8f)
-            drawSquare(ring, 1.166f)
+            inset(x - side / 2, y - side / 2, this.size.width - x - side / 2, this.size.height - y - side / 2) {
+                val faint = i >= faintFrom
+                // Without its dark side, a sketched moon keeps a clear shape.
+                drawSmallMoon(phase, lit, shade.takeIf { sky && !faint }, ring, book.shadeAlpha, sky, if (faint) FAINT else 1f, if (faint) FAINT else 1f)
+            }
         }
     }
 }
+
+/** How a moon still to come is sketched beside those that have passed. */
+private const val FAINT = 0.42f
+
+/**
+ * A wait until [date] in moons, under the words that say it in days: a short one ends "when the moon looks like this", a
+ * longer one is about so many moons, drawn as empty rings (a row of up to [MAX_RINGS]). Nothing for today and tomorrow.
+ */
+@Composable
+fun WaitInMoons(date: LocalDate) {
+    val days = ChronoUnit.DAYS.between(LocalToday.current, date).toInt()
+    if (MoonMonths.isWithinOne(days)) {
+        val phase = MoonSky.evening(date)
+        val lit = MoonSky.litShare(phase)
+        Row(
+            Modifier.fillMaxWidth().writingSpace().height(lineHeight()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val words = if (lit < 0.03f) R.string.moon_that_night_dark else if (lit > 0.97f) R.string.moon_that_night_full else R.string.moon_that_night
+            Text(stringResource(words), style = NotebookType.small.grown(), maxLines = 1)
+            // A night without a moon has nothing to look for.
+            if (lit >= 0.03f) SmallMoon(phase, LocalNotebook.current.sun, size = 24.dp, sky = true)
+        }
+    } else if (days > 1) {
+        val moons = MoonMonths.about(days)
+        Written(pluralStringResource(R.plurals.moons_until, moons, moons.toString()), style = NotebookType.small)
+        if (moons <= MAX_RINGS) {
+            Row(
+                Modifier.fillMaxWidth().writingSpace().height(lineHeight()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) { repeat(moons) { EmptyMoon(size = 22.dp) } }
+        }
+    }
+}
+
+/** How many moons to come are drawn as empty rings; a longer wait is only written. */
+private const val MAX_RINGS = 6
 
 /** The launcher icon's three moons, from crescent to full: the stages أطوار is named after. */
 @Composable
@@ -222,6 +346,12 @@ fun StageMoons(size: Dp, modifier: Modifier = Modifier) {
         listOf(0.25f, 0.5f, 1f).forEach { SmallMoon(MoonSky.phaseFor(it), LocalNotebook.current.sun, size = size, shaded = true) }
     }
 }
+
+/** A moon coloured in lightly: something on its way (a skill the child is trying, a baby to come). */
+@Composable
+fun LightMoon(pencil: Pencil, size: Dp = 28.dp) = SmallMoon(MoonSky.FULL, pencil, size = size, strength = ON_ITS_WAY)
+
+const val ON_ITS_WAY = 0.4f
 
 /** An empty pencil ring: a moon still to come. [crossed] = with a stroke through it: one that will not come. */
 @Composable
@@ -281,7 +411,7 @@ private fun DrawScope.drawPart(part: Part, shake: Float, alpha: Float = 1f) {
 }
 
 /** A coloured pencil with its tip at [tip]: a short one, so that it hardly reaches the writing under the drawing. */
-private fun DrawScope.drawPencil(tip: Offset, color: Color, alpha: Float) {
+internal fun DrawScope.drawPencil(tip: Offset, color: Color, alpha: Float) {
     fun shape(vararg p: Float) = Path().apply {
         moveTo(p[0], p[1])
         for (i in 2 until p.size step 2) lineTo(p[i], p[i + 1])

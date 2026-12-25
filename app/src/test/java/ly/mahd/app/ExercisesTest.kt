@@ -149,10 +149,9 @@ class ExercisesTest {
         assertFalse(ExerciseRoutine.canTick(today.plusDays(1), today))
 
         val ids = listOf("a", "b", "c", "d")
-        assertEquals(0f, ExerciseRoutine.progress(null, ids))
+        assertEquals(0, ExerciseRoutine.doneCount(null, ids))
         assertEquals(2, ExerciseRoutine.doneCount(setOf("a", "c", "other"), ids))
-        assertEquals(0.5f, ExerciseRoutine.progress(setOf("a", "c", "other"), ids))
-        assertEquals(0f, ExerciseRoutine.progress(setOf("a"), emptyList()))
+        assertEquals(0, ExerciseRoutine.doneCount(setOf("a"), emptyList()))
 
         // In order: the exercise to do now is the first one not ticked; all done = past the end.
         assertEquals(0, ExerciseRoutine.current(null, ids))

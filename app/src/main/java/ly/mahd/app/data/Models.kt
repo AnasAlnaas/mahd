@@ -94,6 +94,24 @@ data class ExerciseTick(
     val exerciseId: String,
 )
 
+/** Something the parents want to ask the doctor at the next visit. */
+data class Question(
+    val id: Long,
+    val profileId: Long,
+    val text: String,
+    val answered: Boolean = false,
+) {
+    companion object {
+        /** The longest question that can be written. */
+        const val MAX_LENGTH = 200
+    }
+}
+
+/** The page of questions for the doctor: what to ask, in the order it was written, and the day of the visit. */
+data class DoctorPage(val questions: List<Question>, val visit: LocalDate?) {
+    val open: List<Question> get() = questions.filter { !it.answered }
+}
+
 /** Everything recorded for one child, read in one go so a screen gets it all at the same moment. */
 data class ChildRecords(
     /** Dose id -> date given. */

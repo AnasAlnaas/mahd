@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeCap
@@ -454,6 +455,43 @@ private const val MAX_HEADING_SCALE = 1.2f
 fun SectionTitle(text: String, modifier: Modifier = Modifier, pencil: Pencil? = null, blankBefore: Boolean = true) =
     SectionTitle(AnnotatedString(text), modifier, pencil, blankBefore)
 
+/** One swipe of a marker behind words that stand from [left] to [right] on a line [tall] pixels high. */
+private fun DrawScope.drawSwipe(left: Float, right: Float, top: Float, tall: Float, color: Color) = drawPath(
+    Path().apply {
+        moveTo(right, top + tall * 0.46f)
+        lineTo(left + 3.dp.toPx(), top + tall * 0.52f)
+        lineTo(left, top + tall * 0.90f)
+        lineTo(right - 4.dp.toPx(), top + tall * 0.86f)
+        close()
+    },
+    color,
+)
+
+/** [text] in small print, with a marker of [color] swiped over the words at [marks] (none of them is cut between two lines). */
+@Composable
+fun MarkedText(text: String, marks: List<IntRange>, color: Color, maxLines: Int) {
+    var lines by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val swipe = color.copy(alpha = 0.34f)
+    Text(
+        text,
+        Modifier.drawBehind {
+            val shown = lines ?: return@drawBehind
+            for (mark in marks) {
+                if (mark.last >= shown.layoutInput.text.length) continue
+                val line = shown.getLineForOffset(mark.first)
+                if (line >= shown.lineCount) continue
+                val ends = listOf(shown.getHorizontalPosition(mark.first, true), shown.getHorizontalPosition(mark.last + 1, true))
+                val top = shown.getLineTop(line)
+                drawSwipe(ends.min() - 3.dp.toPx(), ends.max() + 4.dp.toPx(), top, shown.getLineBottom(line) - top, swipe)
+            }
+        },
+        style = NotebookType.hint.grown(),
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        onTextLayout = { lines = it },
+    )
+}
+
 @Composable
 fun SectionTitle(text: AnnotatedString, modifier: Modifier = Modifier, pencil: Pencil? = null, blankBefore: Boolean = true) {
     val book = LocalNotebook.current
@@ -468,18 +506,7 @@ fun SectionTitle(text: AnnotatedString, modifier: Modifier = Modifier, pencil: P
             for (i in 0 until shown.lineCount) {
                 val top = shown.getLineTop(i)
                 val tall = shown.getLineBottom(i) - top
-                val left = shown.getLineLeft(i) - 5.dp.toPx()
-                val right = shown.getLineRight(i) + 6.dp.toPx()
-                drawPath(
-                    Path().apply {
-                        moveTo(right, top + tall * 0.46f)
-                        lineTo(left + 3.dp.toPx(), top + tall * 0.52f)
-                        lineTo(left, top + tall * 0.90f)
-                        lineTo(right - 4.dp.toPx(), top + tall * 0.86f)
-                        close()
-                    },
-                    swipe,
-                )
+                drawSwipe(shown.getLineLeft(i) - 5.dp.toPx(), shown.getLineRight(i) + 6.dp.toPx(), top, tall, swipe)
             }
         },
         color = color,

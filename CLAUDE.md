@@ -48,7 +48,7 @@ Libyan vaccine schedule or Libyan dialect. Plan: MVP first, add features over ti
   wet nappies and weight), never solved with formula in the app's own words.
 - الأربعين (owner's request, 2026-10-11): "my baby is born" first asks طبيعية / عملية (`BirthType`, column
   `profiles.birth_type`, DB v4, in backups as optional "birthType"). For a child from the day of birth to day 43 (day of
-  birth = day 1), Home shows a الأربعين card (a moon filling over 40 days) opening `PostpartumScreen`: what's normal per
+  birth = day 1), Home shows a الأربعين card (tonight's moon) opening `PostpartumScreen`: what's normal per
   stage and per birth type (both when unknown; the type can be set there too), tips (mother) / how to help (father),
   the mother's emergency and same-day danger signs, the WHO postnatal check-ups (day 3, days 8–15, week 6) with one
   reminder each (keyed by birth date so twins share it), mood as information only (`moodMother` / `moodFather`: when low
@@ -132,7 +132,7 @@ Libyan vaccine schedule or Libyan dialect. Plan: MVP first, add features over ti
   keeps code 2 of the old "not sure" so old saves and backups still load. "Yes" plays a small firework (`SparkBurst`) and
   holds the skill in place ~1 s before it glides down (`animateItem`); the page keeps its scroll position (a lazy list
   would otherwise follow the moved key). A 1-month list (AAP, not CDC) is first; before 1 month the tab and Home show a
-  countdown moon instead of skills.
+  countdown (tonight's moon, and the moon of the night the list opens) instead of skills.
 - Owner's edits (2026-10-15): Home shows the child's age in days on a smaller line under the age (from 1 month on).
   (Skills and growth shared one tab until the notebook design gave each its own again.) Adding a child older than the first list
   saves "yes" for every skill of the earlier ages (`MilestoneFocus.presumedDone`, `Repository.addChild`), so only the
@@ -153,7 +153,7 @@ Libyan vaccine schedule or Libyan dialect. Plan: MVP first, add features over ti
   Daily program (owner's PDF "برنامج التمارين اليومي للحامل", 2026-10-23): a stage may carry a `routine` (ordered
   exercise ids + that day's dose; ids may come from either part, e.g. Kegel = `post_pelvic_floor`). Only `t3` has one
   (weeks 28–42): the PDF's 9 minus ankle circles and walking — the owner said NO new exercises. `ExercisesScreen` shows
-  it first for the MOTHER only (she ticks her own exercises): a moon for the day, the pregnancy week as 7 day moons
+  it first for the MOTHER only (she ticks her own exercises): a bar for the day, the pregnancy week as 7 day moons (empty / lightly coloured / full)
   (an earlier day can be opened to tick a forgotten exercise, `logic/ExerciseRoutine`), one tick per exercise per day
   (Kegel too, not 3: owner doesn't want many opens a day). IN ORDER (owner, 2026-10-23): only the current exercise
   (`ExerciseRoutine.current`, the first not ticked) can be ticked; it opens with its pictures (poses take turns) and
@@ -207,7 +207,7 @@ Every page is a page of the notebook (finished 2026-12-24). The Material look, R
   `LINE`. `logic/MoonSky`: the real moon, offline (checked against eclipses in MoonSkyTest).
 - Fonts: Aref Ruqaa (handwriting) and Noto Naskh Arabic (print, verses), OFL, licences in `assets/licenses`. Readex Pro
   is kept only in `store/src`, for the store banner.
-- Vaccines page: one rose moon for all doses, then an entry per visit. Only the first visit that needs something now opens
+- Vaccines page: one rose bar for all doses, then an entry per visit. Only the first visit that needs something now opens
   by itself; two or more late visits bring one button to record all of them.
 - Tabs: child = اليوم / التطعيمات / المهارات / النمو / الفهرس; pregnancy = اليوم / حملي / الفهرس. Photos, foods, exercises,
   hospital bag, settings, "baby born" and adding a profile are in the index (`IndexScreen`). `Routes.PHOTOS` is still a page
@@ -216,6 +216,17 @@ Every page is a page of the notebook (finished 2026-12-24). The Material look, R
 - Pages turn about the spine (`TurningPages` in MahdRoot): earlier pages lie on top (`targetContentZIndex`). The turn is seen
   from the page's foot (`TransformOrigin(1f, 1f)`), so its foot stays level above the tabs: it must never show under them.
 - A moon is coloured with ONE pencil. The pregnancy's three-coloured moon was rejected (owner, 2026-12-24).
+- **One moon is one real month, 29 or 30 days** (owner, 2026-12-25). Never stretch one moon over a longer wait: count the wait in moons
+  (`logic/MoonMonths`). A pregnancy = tonight's real moon, and under it nine moons from conception to the due date (266 days = nine
+  moons), three over each third (`PregnancyMoons`); another week's page shows the moon of the night it begins. الأربعين = tonight's moon and forty small
+  real ones in rows of ten (`FortyNights`), those to come only sketched. A vaccine or visit 2 to 29 days away: "عندما يصبح القمر هكذا"; further: about so many
+  moons (`WaitInMoons`). A real moon leans (`sky`); one that counts stands upright. A moon lit in part always means time.
+- **Things done are counted by a pencil progress bar** (`components/PencilBar.kt`: `ProgressArt` at the top of vaccines, skills, exercises,
+  hospital bag and questions; `SmallBar` for the areas of skills), coloured in from the right, with the number written over it. Chosen by the
+  owner (2026-12-25) from drawings; tally marks were built and REJECTED ("not nice"): never bring them back. In a list, a moon is empty or full
+  (`AnswerMoon`); `LightMoon` = on its way ("يحاول", a day's program begun, a baby to come). Moons on the tabs and
+  in the index are plain full marks: an entry that opens a page never gets an empty circle (it looks like a box to tick).
+  Show the owner a picture of any new kind of drawing on a real page before building it.
 - Exercise pictures all move: two poses take turns on one still white card; a picture that is alone is bent gently by
   `components/MovingPicture.kt` (`PICTURE_MOTIONS`, one per picture, following the exercise's steps). A new picture that is
   not one of two poses needs its own motion (ExercisesTest checks).
@@ -231,7 +242,7 @@ Every page is a page of the notebook (finished 2026-12-24). The Material look, R
   handwritten title, print on the ruled lines. It is a PICTURE, because a notification's layout cannot use the app's fonts:
   `page` (open, about 290dp wide on a phone; a long hadith is written smaller, never cut) and `strip` (closed, 48dp) in `DecoratedCustomViewStyle`. The plain title and text are always set too
   (screen readers, watches), and are what shows if the drawing fails. It follows the app's day/night and mother/father.
-- The moon means something: rose = share of vaccine doses / weeks of 40, violet = the mother (الأربعين, bag), teal =
+- The moon means something: tonight's real moon, leaning (`NotebookNote.sky`) = a new week of pregnancy, a check-up in الأربعين; always whole otherwise: rose = vaccines, violet = the mother (bag), teal =
   measurements, foods, facts, gold = age and skills, or tonight's real moon beside a verse or hadith.
 - Gentle moments (`logic/MomentRules`): forty days, a new list of skills, first foods at 6 months (not for a premature
   baby), a new month of age, hospital bag (weeks 32 and 36, until it is ready), full moon = a photo (only with none in the
@@ -240,6 +251,23 @@ Every page is a page of the notebook (finished 2026-12-24). The Material look, R
 - A science fact comes on Sundays (`AdviceRules.FACT_DAY`), only while `science_facts.json` is reviewed.
 - Settings: a switch each for the moments and the fact (`Prefs.momentNotifications`, `factNotifications`), under the main
   one. Phone settings: channels `reminders`, `moments`, `advice`. No reminder for the exercise program (owner's decision).
+
+## Slip, questions, search, true size (owner's request, 2026-12-24)
+- **Slip on the home screen** (`widget/`): Android's own `AppWidgetProvider` + `RemoteViews`, no library. `SlipPainter` draws a piece of
+  the page as a picture (fonts), for the profile selected in the app: name or week, age, next vaccine or visit, tonight's moon, and for
+  a pregnancy its nine moons. 4×2 at first; also a strip, a half strip and a 2×2 square. `SlipWidget.refresh` redraws it when the app is left,
+  after midnight (alarm that does not wake the phone) and every 12 h; day and night follow the app's own setting. The index offers it
+  ("قصاصة على شاشة الهاتف") only while none is placed. `slip_preview.webp` is what the phone shows in its list of widgets.
+- **أسئلتي للطبيبة / للطبيب** (`QuestionsScreen`, index): questions for the next visit (tables `questions`, `visits`, DB v6, in backups as
+  optional "questions" / "visits"). A tick strikes the question through and colours the page's bar. With a visit date: a reminder
+  the day before and on the day, a line on Home, and the page opens by itself ONCE on the day (`Prefs.visitPageShown`).
+- **Search** at the top of the index (`logic/PageSearch`, `content/SearchIndex`): over every content file, forgiving in Arabic spelling (hamza,
+  ta marbuta, ال, endings) and with synonyms; of equally good results the danger signs come first. A new content file must be added to `searchEntries`. It runs off the
+  main thread, or typing drops letters on a slow phone.
+- **True size** (`logic/TrueSize`, `components/TrueSize`): weeks 4–12 draw what the baby is compared with at its real length on the
+  screen, beside a pencil ruler. Pictures `size_*.webp` come from `tools/draw_true_sizes.py` (`n` = night). After changing a length or
+  a comparison in `pregnancy.json` for these weeks, redraw and run `TrueSizeTest`.
+- `util/PaperPainter` is what the notifications and the slip share when they draw paper outside Compose.
 
 ## Wording (owner, 2026-12-24)
 No expressions Muslims here do not use: "باي باي" → "مع السلامة", "بيك بو" → "لعبة الاختباء", "برافو" → "ما شاء الله",

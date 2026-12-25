@@ -58,13 +58,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import ly.mahd.app.MahdApp
 import ly.mahd.app.R
-import ly.mahd.app.data.MilestoneAnswer
 import ly.mahd.app.data.Profile
-import ly.mahd.app.logic.ChildAge
-import ly.mahd.app.logic.MilestoneFocus
+import ly.mahd.app.logic.DoctorVisit
 import ly.mahd.app.logic.MoonSky
-import ly.mahd.app.logic.PregnancyMath
-import ly.mahd.app.logic.VaccinePlanner
 import ly.mahd.app.ui.components.AppIcon
 import ly.mahd.app.ui.components.CloseScreenProgress
 import ly.mahd.app.ui.components.EmptyMoon
@@ -99,6 +95,7 @@ import ly.mahd.app.ui.screens.PhotosScreen
 import ly.mahd.app.ui.screens.PostpartumScreen
 import ly.mahd.app.ui.screens.PregnancyFormScreen
 import ly.mahd.app.ui.screens.PregnancyScreen
+import ly.mahd.app.ui.screens.QuestionsScreen
 import ly.mahd.app.ui.screens.SettingsScreen
 import ly.mahd.app.ui.screens.VaccinesScreen
 import ly.mahd.app.ui.theme.AppMotion
@@ -224,6 +221,8 @@ private fun MainNav(app: MahdApp, nav: Navigator, profiles: List<Profile>, selec
         nav.selectTab(if (nav.current == Routes.PHOTOS) Routes.INDEX else Routes.HOME)
     }
 
+    OpenVisitPage(app, nav, selected)
+
     // The tab under the open screens (kept while the bottom of the stack is a screen opened on its own).
     var lastTab by rememberSaveable { mutableStateOf(Routes.HOME) }
     val root = nav.root
@@ -257,6 +256,20 @@ private fun MainNav(app: MahdApp, nav: Navigator, profiles: List<Profile>, selec
                 ScreenContent(app, nav, profiles, selected, if (screen.key == TABS_KEY) tabRoute else screen.key, active)
             }
         }
+    }
+}
+
+/** On the day of a visit to the doctor, the page of questions opens by itself: once, from Home, and only with something to ask. */
+@Composable
+private fun OpenVisitPage(app: MahdApp, nav: Navigator, selected: Profile) {
+    val today = LocalToday.current
+    val page by remember(selected.id) { app.repository.doctorPage(selected.id) }.collectAsState(initial = null)
+    LaunchedEffect(page, today, selected.id) {
+        val visit = page?.visit ?: return@LaunchedEffect
+        val key = DoctorVisit.key(selected.id, visit)
+        if (visit != today || page?.open.isNullOrEmpty() || nav.current != Routes.HOME || app.prefs.visitPageShown == key) return@LaunchedEffect
+        app.prefs.visitPageShown = key
+        nav.push(Routes.QUESTIONS)
     }
 }
 
@@ -299,9 +312,10 @@ private fun ScreenContent(app: MahdApp, nav: Navigator, profiles: List<Profile>,
         Routes.HOSPITAL_BAG ->
             if (selected.isPregnancy) HospitalBagScreen(app, selected, onBack = ::backOrHome)
             else redirect { nav.selectTab(Routes.HOME) }
+        Routes.QUESTIONS -> QuestionsScreen(app, selected, onBack = ::backOrHome)
         Routes.EXERCISES -> ExercisesScreen(app, selected, onBack = nav::back)
         Routes.CHILD_FOODS ->
-            if (selected.isChild) ChildFoodsScreen(app, selected, onBack = ::backOrHome)
+            if (selected.isChild) ChildFoodsScreen(app, selected, onBack = ::backOrHome, openFood = arg)
             else redirect { nav.selectTab(Routes.HOME) }
         "photo" -> {
             val id = arg?.toLongOrNull()
@@ -411,7 +425,7 @@ private fun RowScope.PageHeader(app: MahdApp, nav: Navigator, profiles: List<Pro
     }
 }
 
-/** The paper tabs. Each carries its own moon, as full as that page is: doses given, skills mastered, weeks gone. */
+/** The paper tabs. Each carries its own moon: tonight's, or one as full as that page is (doses given, skills mastered). */
 @Composable
 private fun Tabs(app: MahdApp, profile: Profile, open: String, nav: Navigator) {
     val today = LocalToday.current
@@ -426,26 +440,18 @@ private fun Tabs(app: MahdApp, profile: Profile, open: String, nav: Navigator) {
     val home = tab(Routes.HOME, R.string.tab_home, book.tabs[0]) { SmallMoon(tonight, book.sun, size = TAB_MOON, sky = true) }
     val index = tab(Routes.INDEX, R.string.tab_index, book.tabs[4]) { WrittenLines(Modifier.size(TAB_MOON)) }
 
+    // A tab's moon is only its mark, in its pencil: always whole, for a moon lit in part means time.
     @Composable
-    fun moon(share: Float, pencil: Pencil) = SmallMoon(MoonSky.phaseFor(share), pencil, size = TAB_MOON)
+    fun mark(pencil: Pencil) = SmallMoon(MoonSky.FULL, pencil, size = TAB_MOON)
 
     val tabs = if (profile.isPregnancy) {
-        val weeks = profile.dueDate?.let { PregnancyMath.gestationalAge(it, today).weeks } ?: 0
-        listOf(home, tab(Routes.PREGNANCY, R.string.tab_pregnancy, book.tabs[1]) { moon(weeks / 40f, book.rose) }, index)
+        listOf(home, tab(Routes.PREGNANCY, R.string.tab_pregnancy, book.tabs[1]) { mark(book.rose) }, index)
     } else {
-        val birth = profile.birthDate ?: today
-        val records by remember(profile.id) { app.repository.childRecords(profile.id) }.collectAsState(initial = null)
-        val doses = records?.let { VaccinePlanner.summary(VaccinePlanner.plan(app.content.vaccines, birth, it.doses, today, it.skipped)).progress } ?: 0f
-        val skills = records?.let { r ->
-            val reached = MilestoneFocus.revealed(app.content.milestones, ChildAge.referenceMonths(birth, profile.weeksAtBirth, today))
-            if (reached.isEmpty()) 0f else reached.count { r.answers[it.item.id] == MilestoneAnswer.YES } / reached.size.toFloat()
-        } ?: 0f
         listOf(
             home,
-            tab(Routes.VACCINES, R.string.tab_vaccines, book.tabs[1]) { moon(doses, book.rose) },
-            tab(Routes.MILESTONES, R.string.tab_milestones, book.tabs[2]) { moon(skills, book.gold) },
-            // Growth is not something to complete: its moon is full once there is a measurement, empty before.
-            tab(Routes.GROWTH, R.string.tab_growth, book.tabs[3]) { moon(if (records?.growth.isNullOrEmpty()) 0f else 1f, book.teal) },
+            tab(Routes.VACCINES, R.string.tab_vaccines, book.tabs[1]) { mark(book.rose) },
+            tab(Routes.MILESTONES, R.string.tab_milestones, book.tabs[2]) { mark(book.gold) },
+            tab(Routes.GROWTH, R.string.tab_growth, book.tabs[3]) { mark(book.teal) },
             index,
         )
     }
@@ -454,13 +460,11 @@ private fun Tabs(app: MahdApp, profile: Profile, open: String, nav: Navigator) {
 
 private val TAB_MOON = 26.dp
 
-/** A profile's mark: the pregnancy's moon, as full as it has come (week / 40), or a pencil ring with the child's first letter. */
+/** A profile's mark: a moon in the pregnancy's pencil, or a pencil ring with the child's first letter. */
 @Composable
 fun ProfileMark(profile: Profile, size: Dp = 32.dp) {
     if (profile.isPregnancy) {
-        val today = LocalToday.current
-        val weeks = profile.dueDate?.let { PregnancyMath.gestationalAge(it, today).weeks } ?: 0
-        SmallMoon(MoonSky.phaseFor(weeks / 40f), LocalNotebook.current.rose, size = size)
+        SmallMoon(MoonSky.FULL, LocalNotebook.current.rose, size = size)
     } else {
         Box(contentAlignment = Alignment.Center) {
             EmptyMoon(size = size)

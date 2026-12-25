@@ -1,8 +1,6 @@
 package ly.mahd.app.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import kotlinx.coroutines.launch
@@ -26,9 +23,9 @@ import ly.mahd.app.MahdApp
 import ly.mahd.app.R
 import ly.mahd.app.content.VaccineDose
 import ly.mahd.app.data.Profile
-import ly.mahd.app.logic.MoonSky
 import ly.mahd.app.logic.VaccinePlanner
 import ly.mahd.app.logic.VaccinePlanner.Status
+import ly.mahd.app.ui.components.AnswerMoon
 import ly.mahd.app.ui.components.BlankLine
 import ly.mahd.app.ui.components.ButtonRow
 import ly.mahd.app.ui.components.ConfirmSlip
@@ -37,15 +34,14 @@ import ly.mahd.app.ui.components.EmptyMoon
 import ly.mahd.app.ui.components.EntryEnd
 import ly.mahd.app.ui.components.FramedEntry
 import ly.mahd.app.ui.components.LocalToday
-import ly.mahd.app.ui.components.MOON_ART
-import ly.mahd.app.ui.components.MoonArt
+import ly.mahd.app.ui.components.BAR_ART
 import ly.mahd.app.ui.components.NotebookPage
 import ly.mahd.app.ui.components.PaperCalendar
 import ly.mahd.app.ui.components.PaperSlip
 import ly.mahd.app.ui.components.PenButton
 import ly.mahd.app.ui.components.Remark
 import ly.mahd.app.ui.components.SectionTitle
-import ly.mahd.app.ui.components.SmallMoon
+import ly.mahd.app.ui.components.ProgressArt
 import ly.mahd.app.ui.components.WideButton
 import ly.mahd.app.ui.components.Written
 import ly.mahd.app.ui.components.fold
@@ -97,7 +93,7 @@ fun VaccinesScreen(app: MahdApp, profile: Profile) {
     }
 
     val firstTime = rememberFirstTime("vaccines:${profile.id}")
-    NotebookPage(artHeight = MOON_ART, art = { VaccineMoon(summary, firstTime) }) {
+    NotebookPage(artHeight = BAR_ART, art = { DoseBar(summary, firstTime) }) {
         if (!schedule.reviewed) Remark(stringResource(R.string.vaccines_draft_notice))
         // A child added late has many visits to record: one button does it.
         if (late.size > 1) {
@@ -242,18 +238,19 @@ private fun defaultGivenDate(due: LocalDate, today: LocalDate): LocalDate = if (
 // The drawing
 // ---------------------------------------------------------------------------------------------
 
-/** The moon of all the doses, lit by the share recorded, with the count written beside it. */
+/** The bar of all the doses, coloured in as far as they are recorded, with the count written over it. */
 @Composable
-private fun BoxScope.VaccineMoon(summary: VaccinePlanner.Summary, firstTime: Boolean) {
+private fun BoxScope.DoseBar(summary: VaccinePlanner.Summary, firstTime: Boolean) {
     val book = LocalNotebook.current
     val res = LocalContext.current.resources
     val given = summary.given.toString()
     val total = summary.total.toString()
     val done = summary.given == summary.total
-    MoonArt(
-        share = summary.progress,
+    ProgressArt(
+        done = summary.given,
+        total = summary.total,
         pencil = book.rose,
-        description = stringResource(R.string.vaccines_moon, given, total),
+        description = stringResource(R.string.vaccines_count, given, total),
         heading = stringResource(R.string.count_of_total, given, total),
         firstTime = firstTime,
         note = when {
@@ -262,7 +259,6 @@ private fun BoxScope.VaccineMoon(summary: VaccinePlanner.Summary, firstTime: Boo
             else -> stringResource(R.string.vaccine_summary_ok)
         },
         noteColor = if (summary.lateDoses > 0) book.red else book.rose.text,
-        hint = if (done) null else stringResource(R.string.vaccines_moon_hint),
     )
 }
 
@@ -304,7 +300,7 @@ private fun VisitEntry(plan: VaccinePlanner.VisitPlan, isNext: Boolean, open: Bo
         line = if (late) book.red else if (now) book.rose.stroke else book.frame,
         mark = {
             if (plan.status == Status.SKIPPED) EmptyMoon(crossed = true)
-            else FillingMoon(plan.givenCount / (plan.givenCount + plan.remainingDoses.size).toFloat(), 30.dp)
+            else AnswerMoon(plan.remainingDoses.isEmpty(), book.rose, 30.dp)
         },
     )
 }
@@ -335,7 +331,7 @@ private fun DoseEntry(plan: VaccinePlanner.VisitPlan, dose: VaccineDose, onClick
         ),
         mark = {
             if (given == null && (skipped || expired)) EmptyMoon(size = DOSE_MOON, crossed = true)
-            else FillingMoon(if (given != null) 1f else 0f, DOSE_MOON)
+            else AnswerMoon(given != null, book.rose, DOSE_MOON)
         },
     ) {
         val style = NotebookType.hint.grown()
@@ -350,10 +346,3 @@ private fun DoseEntry(plan: VaccinePlanner.VisitPlan, dose: VaccineDose, onClick
 }
 
 private val DOSE_MOON = 24.dp
-
-/** A small rose moon lit by [share]; when that changes, the pencil fills it in. */
-@Composable
-private fun FillingMoon(share: Float, size: Dp) {
-    val phase by animateFloatAsState(MoonSky.phaseFor(share), tween(600), label = "small moon")
-    SmallMoon(phase, LocalNotebook.current.rose, size = size)
-}

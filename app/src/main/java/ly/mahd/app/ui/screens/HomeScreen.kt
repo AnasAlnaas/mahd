@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -39,12 +40,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import ly.mahd.app.MahdApp
@@ -55,6 +58,7 @@ import ly.mahd.app.content.tipsFor
 import ly.mahd.app.data.Parent
 import ly.mahd.app.data.Profile
 import ly.mahd.app.logic.ChildAge
+import ly.mahd.app.logic.MoonMonths
 import ly.mahd.app.logic.MoonSky
 import ly.mahd.app.logic.PostpartumRules
 import ly.mahd.app.logic.PregnancyMath
@@ -63,16 +67,17 @@ import ly.mahd.app.ui.Navigator
 import ly.mahd.app.ui.Routes
 import ly.mahd.app.ui.components.BlankLine
 import ly.mahd.app.ui.components.DrawnMoon
-import ly.mahd.app.ui.components.EmptyMoon
 import ly.mahd.app.ui.components.FrameBox
 import ly.mahd.app.ui.components.FramedEntry
 import ly.mahd.app.ui.components.LocalParent
 import ly.mahd.app.ui.components.LocalToday
+import ly.mahd.app.ui.components.MoonRows
 import ly.mahd.app.ui.components.NotebookPage
 import ly.mahd.app.ui.components.PageHeading
 import ly.mahd.app.ui.components.SectionTitle
 import ly.mahd.app.ui.components.SmallMoon
 import ly.mahd.app.ui.components.Smile
+import ly.mahd.app.ui.components.WaitInMoons
 import ly.mahd.app.ui.components.WideButton
 import ly.mahd.app.ui.components.Written
 import ly.mahd.app.ui.components.grown
@@ -97,7 +102,7 @@ private fun percent(phase: Float): String = (MoonSky.litShare(phase) * 100).roun
 
 // ----- Pregnancy -----
 
-/** The pregnancy as one moon, filled week by week with one pencil. */
+/** Tonight's real moon, and the pregnancy under it as a row of nine moons, one for each real month. */
 @Composable
 private fun PregnancyHome(app: MahdApp, profile: Profile, family: List<Profile>, nav: Navigator) {
     val askForReminders = shouldAskForReminders(app)
@@ -114,14 +119,8 @@ private fun PregnancyHome(app: MahdApp, profile: Profile, family: List<Profile>,
     NotebookPage(
         artHeight = MOON_TOP + MOON + UNDER_MOON,
         art = {
-            DrawnMoon(
-                phase = MoonSky.phaseFor(PregnancyMath.progress(ga)),
-                pencil = book.rose,
-                size = MOON,
-                description = stringResource(R.string.home_pregnancy_moon, ga.weeks.toString()),
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = MOON_TOP),
-                startPhase = if (firstTime) 2f else null,
-            )
+            val phase = MoonSky.evening(today)
+            SkyMoon(today, phase, startPhase = if (firstTime) phase - 34f else null)
         },
     ) {
         PageHeading(stringResource(R.string.pregnancy_week_number, ga.weeks.toString()))
@@ -133,7 +132,8 @@ private fun PregnancyHome(app: MahdApp, profile: Profile, family: List<Profile>,
             },
         )
         Written(stringResource(R.string.pregnancy_exact_age, Format.gestationalAge(res, ga.weeks, ga.days)), style = NotebookType.small)
-        ThirdsRow(PregnancyMath.trimester(ga.weeks))
+        PregnancyMoons(due, today, PregnancyMath.trimester(ga.weeks))
+        VisitEntry(app, profile, nav)
         // A week or more after the due date, the way to turn the pregnancy into a child comes first.
         if (daysLeft < -7) {
             SectionTitle(stringResource(R.string.baby_born_question), pencil = book.rose)
@@ -147,7 +147,7 @@ private fun PregnancyHome(app: MahdApp, profile: Profile, family: List<Profile>,
             onClick = { nav.selectTab(Routes.PREGNANCY) },
             hint = stringResource(R.string.read_this_week),
             hintColor = book.rose.text,
-            mark = { SmallMoon(MoonSky.phaseFor(ga.weeks / 40f), book.rose) },
+            mark = { SmallMoon(MoonSky.FULL, book.rose) },
         )
         // The father sees how he can help at this stage, right on Home.
         val stage = app.content.pregnancy.fatherStage(ga.weeks.coerceAtLeast(1))
@@ -160,38 +160,48 @@ private fun PregnancyHome(app: MahdApp, profile: Profile, family: List<Profile>,
     }
 }
 
-/** The names of the three thirds, the current one in the moon's pencil and underlined. */
+/**
+ * The pregnancy on day [on] as nine moons of a real month each: those that have passed are coloured, the present one in
+ * part. Three stand over the name of each third; the [current] one is in the moons' pencil and underlined.
+ */
 @Composable
-private fun ThirdsRow(current: Int) {
+fun PregnancyMoons(due: LocalDate, on: LocalDate, current: Int) {
     val book = LocalNotebook.current
+    val passed = MoonMonths.ofPregnancy(due, on)
+    val count = passed.toInt()
+    val words = pluralStringResource(R.plurals.pregnancy_moons, count, count.toString())
     val labels = listOf(R.string.trimester_short_1, R.string.trimester_short_2, R.string.trimester_short_3)
-    Row(
-        Modifier.fillMaxWidth().writingSpace().height(lineHeight(2)),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Bottom,
-    ) {
+    val hand = NotebookType.hand.grown(max = 1.1f)
+    MoonRows(
+        phases = List(MoonMonths.PREGNANCY) { MoonSky.phaseFor(MoonMonths.share(passed, it)) },
+        columns = MoonMonths.PREGNANCY,
+        pencil = book.rose,
+        rowHeight = lineHeight(),
+        description = words,
+        modifier = Modifier.writingSpace(),
+    )
+    Row(Modifier.fillMaxWidth().writingSpace().height(lineHeight()), verticalAlignment = Alignment.Bottom) {
         labels.forEachIndexed { i, label ->
             val now = i + 1 == current
-            Text(
-                stringResource(label),
-                Modifier.drawBehind {
-                    if (now) {
-                        val y = size.height * 0.86f
-                        drawLine(book.rose.stroke, Offset(0f, y), Offset(size.width, y), 2.dp.toPx(), StrokeCap.Round)
-                    }
-                },
-                color = if (now) book.rose.text else book.print.copy(alpha = 0.7f),
-                style = NotebookType.hand.grown(max = 1.1f), // three words share this line
-                maxLines = 1,
-            )
+            Box(Modifier.weight(1f).padding(horizontal = 5.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    stringResource(label),
+                    Modifier.drawBehind {
+                        if (now) {
+                            val y = size.height * 0.86f
+                            drawLine(book.rose.stroke, Offset(0f, y), Offset(size.width, y), 2.dp.toPx(), StrokeCap.Round)
+                        }
+                    },
+                    color = if (now) book.rose.text else book.print.copy(alpha = 0.7f),
+                    style = hand,
+                    maxLines = 1,
+                    // Three names share this line: smaller on a narrow phone, never cut.
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = hand.fontSize, stepSize = 0.5.sp),
+                )
+            }
         }
     }
-}
-
-fun trimesterName(t: Int): Int = when (t) {
-    1 -> R.string.trimester_1
-    2 -> R.string.trimester_2
-    else -> R.string.trimester_3
+    Written(stringResource(R.string.pregnancy_moons_line, words), style = NotebookType.small)
 }
 
 // ----- Child -----
@@ -251,6 +261,7 @@ private fun ChildHome(app: MahdApp, profile: Profile, family: List<Profile>, nav
         // Another night has less to say: blank lines keep the row of moons where the finger is.
         if (night != today) repeat(listOf(inDays, corrected).count { it }) { BlankLine() }
         NightsRow(nights, chosen, ::phaseOf, onChoose = { chosen = it })
+        VisitEntry(app, profile, nav)
         // The mother's own forty days, right under the baby's age (shown only until the six-week check-up).
         if (PostpartumRules.isActive(birth, today, app.content.postpartum.lastDay)) {
             SectionTitle(stringResource(R.string.postpartum_title), pencil = LocalNotebook.current.violet)
@@ -341,18 +352,13 @@ private fun NightsRow(nights: List<LocalDate>, chosen: Int, phaseOf: (LocalDate)
     }
 }
 
-/** How many moons to come are drawn as empty rings; a later visit is only written. */
-private const val MAX_RINGS = 6
-
-/** The next vaccine, with a moon of the doses given in the margin and the full moons left until it. */
+/** The next vaccine, and the wait for it in moons. */
 @Composable
 private fun NextVaccineEntry(plans: List<VaccinePlanner.VisitPlan>, nav: Navigator) {
-    val today = LocalToday.current
     val res = LocalContext.current.resources
     val book = LocalNotebook.current
     val next = VaccinePlanner.next(plans)
     val late = next != null && next.daysUntilDue < 0
-    val moons = remember(today, next?.dueDate) { next?.let { MoonSky.fullMoons(today.plusDays(1), it.dueDate).size } ?: 0 }
     SectionTitle(stringResource(if (late) R.string.late_vaccine_title else R.string.next_vaccine_title), pencil = book.rose)
     FramedEntry(
         title = next?.visit?.title ?: stringResource(R.string.all_vaccines_done),
@@ -361,21 +367,11 @@ private fun NextVaccineEntry(plans: List<VaccinePlanner.VisitPlan>, nav: Navigat
         hint = next?.let { "${vaccineWhenText(res, it.daysUntilDue)} · ${Format.date(it.dueDate)}" },
         hintColor = if (late) book.red else book.print,
         line = if (late) book.red else book.frame,
-        mark = { SmallMoon(MoonSky.phaseFor(VaccinePlanner.summary(plans).progress), book.rose) },
+        mark = { SmallMoon(MoonSky.FULL, book.rose) },
     ) {
         if (next != null) Text(next.remainingDoses.joinToString("، ") { it.name }, style = NotebookType.hint.grown())
     }
-    // The full moons to count until then.
-    if (moons > 0) {
-        Written(res.getQuantityString(R.plurals.full_moons_until, moons, moons.toString()), style = NotebookType.small)
-        if (moons <= MAX_RINGS) {
-            Row(
-                Modifier.fillMaxWidth().writingSpace().height(lineHeight()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) { repeat(moons) { EmptyMoon(size = 22.dp) } }
-        }
-    }
+    if (next != null) WaitInMoons(next.dueDate)
 }
 
 fun vaccineWhenText(res: Resources, daysUntilDue: Int): String = when {

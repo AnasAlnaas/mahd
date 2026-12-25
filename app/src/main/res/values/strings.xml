@@ -92,7 +92,22 @@
     <string name="home_birth_moon">هكذا كان القمر في تلك الليلة</string>
     <string name="home_full_moon_number">القمر المكتمل رقم %1$s منذ الولادة</string>
     <string name="home_nights_hint">المسي أي قمر لتري ليلته</string>
-    <string name="home_pregnancy_moon">قمر الحمل: الأسبوع %1$s من 40</string>
+    <string name="home_moon_label">قمر الليلة</string>
+    <string name="moon_of_night">قمر ليلة %1$s</string>
+    <!-- A pregnancy is nine moons, each a real month of 29 or 30 days. -->
+    <plurals name="pregnancy_moons">
+        <item quantity="zero">القمر الأول من 9</item>
+        <item quantity="one">مضى قمر واحد من 9</item>
+        <item quantity="two">مضى قمران من 9</item>
+        <item quantity="few">مضت %1$s أقمار من 9</item>
+        <item quantity="many">مضى %1$s قمرًا من 9</item>
+        <item quantity="other">مضى %1$s قمر من 9</item>
+    </plurals>
+    <string name="pregnancy_moons_line">%1$s، وكل قمر شهر قمري</string>
+    <!-- Under a wait of less than a month, beside the moon of its last night. -->
+    <string name="moon_that_night">عندما يصبح القمر هكذا</string>
+    <string name="moon_that_night_full">عندما يكتمل القمر</string>
+    <string name="moon_that_night_dark">عندما يختفي القمر، قبيل هلال جديد</string>
     <plurals name="full_moons_since_birth">
         <item quantity="zero">لم يكتمل القمر بعد منذ الولادة</item>
         <item quantity="one">اكتمل القمر مرة واحدة منذ الولادة</item>
@@ -101,13 +116,13 @@
         <item quantity="many">اكتمل القمر %1$s مرة منذ الولادة</item>
         <item quantity="other">اكتمل القمر %1$s مرة منذ الولادة</item>
     </plurals>
-    <plurals name="full_moons_until">
-        <item quantity="zero">قبل أن يكتمل القمر</item>
-        <item quantity="one">أي بعد قمر واحد</item>
-        <item quantity="two">أي بعد قمرين</item>
-        <item quantity="few">أي بعد %1$s أقمار</item>
-        <item quantity="many">أي بعد %1$s قمرًا</item>
-        <item quantity="other">أي بعد %1$s قمر</item>
+    <plurals name="moons_until">
+        <item quantity="zero">قبل أن يمضي قمر</item>
+        <item quantity="one">أي بعد قمر واحد تقريبًا</item>
+        <item quantity="two">أي بعد قمرين تقريبًا</item>
+        <item quantity="few">أي بعد %1$s أقمار تقريبًا</item>
+        <item quantity="many">أي بعد %1$s قمرًا تقريبًا</item>
+        <item quantity="other">أي بعد %1$s قمر تقريبًا</item>
     </plurals>
     <string name="settings_title">الإعدادات</string>
     <string name="switch_profile">تغيير الطفل أو الحمل</string>
@@ -185,6 +200,7 @@
     <!-- الأربعين: the mother's recovery after birth -->
     <string name="postpartum_title">الأربعين</string>
     <string name="postpartum_day">اليوم %1$s من 40</string>
+    <string name="postpartum_nights">ليالي الأربعين، وقمر كل ليلة كما يبدو في السماء. نحو الليلة 30 يعود القمر كما كان ليلة الولادة، ثم تبقى عشر ليالٍ.</string>
     <string name="postpartum_done">انتهت الأربعين</string>
     <string name="postpartum_card_hint">ما الطبيعي الآن، وعلامات الخطر، وفحوصكِ بعد الولادة.</string>
     <string name="postpartum_birth_type">نوع الولادة</string>
@@ -273,9 +289,6 @@
     <string name="trimester_short_1">الثلث الأول</string>
     <string name="trimester_short_2">الثلث الثاني</string>
     <string name="trimester_short_3">الأخير</string>
-    <string name="trimester_1">الثلث الأول من الحمل</string>
-    <string name="trimester_2">الثلث الثاني من الحمل</string>
-    <string name="trimester_3">الثلث الأخير من الحمل</string>
     <string name="baby_size_now">طفلك الآن بحجم %1$s تقريبًا</string>
     <string name="read_this_week">اقرئي عن هذا الأسبوع</string>
     <string name="danger_signs_title">متى تذهبين إلى المستشفى فورًا؟</string>
@@ -362,8 +375,7 @@
     <string name="growth_band_very_high">أعلى بكثير من المعتاد</string>
 
     <!-- Vaccines -->
-    <string name="vaccines_moon">قمر التطعيمات: سُجّل %1$s من %2$s</string>
-    <string name="vaccines_moon_hint">يكتمل القمر مع آخر جرعة</string>
+    <string name="vaccines_count">التطعيمات: سُجّل %1$s من %2$s</string>
     <string name="vaccines_late_question">هل أُعطيت ولم تُسجَّل هنا؟</string>
     <string name="vaccines_record_past">سجّلي كل ما سبق</string>
     <string name="vaccines_draft_notice">هذا الجدول مسودة. اتبعي دائمًا ما يقوله مركز التطعيم.</string>
@@ -511,7 +523,7 @@
     <!-- Settings -->
     <string name="settings_profiles">الأطفال والحمل</string>
     <string name="settings_reminders">التذكيرات</string>
-    <string name="reminders_switch">تذكير بمواعيد التطعيمات وببداية كل أسبوع حمل</string>
+    <string name="reminders_switch">تذكير بمواعيد التطعيمات والزيارات، وببداية كل أسبوع حمل</string>
     <string name="reminders_battery_hint">إذا لم تصلك التذكيرات في مواعيدها، تأكدي أن هاتفك لا يوقف التطبيق في الخلفية (في إعدادات البطارية، اسمحي لأطوار بالعمل في الخلفية).</string>
     <string name="notifications_blocked">الإشعارات متوقفة لهذا التطبيق في إعدادات الهاتف، فلن تصلك التذكيرات.</string>
     <string name="open_notification_settings">فتح إعدادات الإشعارات</string>
@@ -553,7 +565,7 @@
     <string name="backup_share">إرسال النسخة (واتساب، درايف…)</string>
     <string name="backup_restore">استعادة من نسخة</string>
     <string name="backup_photos_note">الصور لا تدخل في النسخة الاحتياطية؛ احفظيها في معرض الهاتف من صفحة «الصور».</string>
-    <string name="backup_privacy">ملف النسخة فيه معلومات حملك وأطفالك (الأسماء والتواريخ والتطعيمات والقياسات)، ويستطيع أي شخص يصله الملف أن يقرأه. أرسليه لنفسك فقط.</string>
+    <string name="backup_privacy">ملف النسخة فيه معلومات حملك وأطفالك (الأسماء والتواريخ والتطعيمات والقياسات والأسئلة)، ويستطيع أي شخص يصله الملف أن يقرأه. أرسليه لنفسك فقط.</string>
     <string name="backup_saved">تم حفظ النسخة الاحتياطية</string>
     <string name="backup_failed">تعذّر حفظ النسخة، حاولي مرة أخرى</string>
     <string name="restore_invalid">هذا الملف ليس نسخة احتياطية من تطبيق أطوار</string>
@@ -614,4 +626,61 @@
     <string name="notify_vaccine_ramadan">ساعات عمل مراكز التطعيم تتغير غالبًا في رمضان؛ تأكدي منها قبل الذهاب.</string>
     <!-- The check-up's own text (from postpartum.json), then what to do. -->
     <string name="notify_checkup_text">%1$s اتصلي بطبيبتكِ أو بالمركز الصحي لموعده.</string>
+    <!-- The page of questions for the doctor. The mother's own doctor is a woman; the child's is "الطبيب". -->
+    <string name="questions_title">أسئلتي للطبيبة</string>
+    <string name="questions_title_child">أسئلتي للطبيب</string>
+    <string name="questions_row">اكتبي السؤال متى خطر لكِ</string>
+    <string name="questions_empty">اكتبي السؤال متى خطر لكِ، وستجدين أسئلتك كلها هنا يوم الزيارة.</string>
+    <string name="questions_hint">المسي السؤال بعد أن تسمعي جوابه.</string>
+    <string name="questions_done">أُجيب عنها كلها</string>
+    <string name="questions_new">سؤال جديد</string>
+    <string name="questions_example">مثلًا: متى موعد التحليل القادم؟</string>
+    <string name="questions_example_child">مثلًا: هل وزنه مناسب لعمره؟</string>
+    <string name="questions_add">أضيفي السؤال</string>
+    <string name="questions_delete">حذف السؤال: %1$s</string>
+    <string name="questions_delete_title">حذف هذا السؤال؟</string>
+    <plurals name="questions">
+        <item quantity="zero">لا أسئلة بعد</item>
+        <item quantity="one">سؤال واحد</item>
+        <item quantity="two">سؤالان</item>
+        <item quantity="few">%1$s أسئلة</item>
+        <item quantity="many">%1$s سؤالًا</item>
+        <item quantity="other">%1$s سؤال</item>
+    </plurals>
+    <string name="visit_label">موعد الزيارة القادمة</string>
+    <string name="visit_hint">يصلك تذكير قبل الزيارة بيوم، وتُفتح لكِ هذه الصفحة يوم الزيارة.</string>
+    <string name="visit_remove">حذف الموعد</string>
+    <string name="visit_in">باقي %1$s على الزيارة</string>
+    <string name="visit_today">الزيارة اليوم</string>
+    <string name="visit_tomorrow">الزيارة غدًا</string>
+    <string name="visit_today_title">اليوم زيارة الطبيبة</string>
+    <string name="visit_tomorrow_title">غدًا زيارة الطبيبة</string>
+    <string name="visit_today_title_child">اليوم موعد %1$s عند الطبيب</string>
+    <string name="visit_tomorrow_title_child">غدًا موعد %1$s عند الطبيب</string>
+    <string name="notify_visit_questions">في الدفتر %1$s لهذه الزيارة.</string>
+    <string name="notify_visit_none">إن خطر لكِ سؤال فاكتبيه هنا قبل الزيارة.</string>
+
+    <!-- Searching the notebook, on the index page -->
+    <string name="search_label">ابحثي في الدفتر</string>
+    <string name="search_example">حرارة، أو تمر، أو وزن</string>
+    <string name="search_clear">مسح الكلمة</string>
+    <string name="search_none">لا شيء في الدفتر بهذه الكلمة. جرّبي كلمة أقصر، أو كلمة أخرى بالمعنى نفسه.</string>
+    <string name="search_skills">مهارات %1$s</string>
+    <string name="search_growth_words">الوزن والطول ومحيط الرأس، ومنحنى النمو</string>
+    <string name="search_photos_words">صور الطفل، والتصوير بالكاميرا، والمقارنة بين صورتين</string>
+
+    <!-- The drawing of the baby's true size, weeks 4 to 12 -->
+    <string name="true_size">هذا طوله الحقيقي على شاشتك.</string>
+    <string name="true_size_description">رسم بالحجم الحقيقي: %1$s، طوله %2$s سم</string>
+
+    <!-- The slip on the phone's home screen -->
+    <string name="slip_name">قصاصة أطوار</string>
+    <string name="slip_about">عمر الطفل أو أسبوع الحمل، وقمر الليلة، والتطعيم القادم</string>
+    <string name="slip_add">قصاصة على شاشة الهاتف</string>
+    <string name="slip_add_hint">يظهر فيها العمر أو أسبوع الحمل دون فتح التطبيق</string>
+    <string name="slip_vaccine">التطعيم القادم: باقي %1$s</string>
+    <string name="slip_vaccine_today">التطعيم القادم: اليوم</string>
+    <string name="slip_vaccine_late">مضى موعد التطعيم</string>
+    <string name="slip_due">باقي %1$s على الولادة</string>
+    <string name="slip_empty">اللمس يفتح الدفتر</string>
 </resources>

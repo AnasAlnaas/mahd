@@ -12,6 +12,7 @@ import ly.mahd.app.data.ExerciseTick
 import ly.mahd.app.data.GrowthEntry
 import ly.mahd.app.data.Profile
 import ly.mahd.app.data.ProfileKind
+import ly.mahd.app.data.Question
 import ly.mahd.app.data.Repository
 import ly.mahd.app.data.Sex
 import ly.mahd.app.logic.ChildAge
@@ -197,6 +198,8 @@ class BackupFileTest {
         milestones = listOf(Triple(1L, "m2_s1", 1)),
         skipped = listOf(1L to "rota_1"),
         exerciseLog = listOf(ExerciseTick(1, LocalDate.of(2026, 1, 10), "preg_breathing")),
+        questions = listOf(Question(3, 1, "متى الموعد القادم؟"), Question(5, 1, "هل وزنه مناسب؟", answered = true)),
+        visits = listOf(1L to LocalDate.of(2026, 2, 1)),
     )
 
     private fun decode(text: String) = BackupFile.decode(text, today)
@@ -212,6 +215,27 @@ class BackupFileTest {
         assertThrows(IllegalArgumentException::class.java) { decode(encode(twice)) }
         val farFuture = snapshot.copy(exerciseLog = listOf(ExerciseTick(1, LocalDate.of(3000, 1, 1), "preg_breathing")))
         assertThrows(IllegalArgumentException::class.java) { decode(encode(farFuture)) }
+    }
+
+    @Test
+    fun questionsAreKeptAndOldBackupsWithoutThemStillLoad() {
+        val old = encode(snapshot.copy(questions = emptyList(), visits = emptyList()))
+            .replace(Regex("\"questions\": \\[\\s*]"), "\"unknown1\": []").replace(Regex("\"visits\": \\[\\s*]"), "\"unknown2\": []")
+        assertTrue("unknown1" in old && "unknown2" in old)
+        assertTrue(decode(old).questions.isEmpty() && decode(old).visits.isEmpty())
+        val question = snapshot.questions.first()
+        listOf(
+            snapshot.copy(questions = listOf(question.copy(profileId = 99))),
+            snapshot.copy(questions = listOf(question, question)),
+            snapshot.copy(questions = listOf(question.copy(text = " "))),
+            snapshot.copy(questions = listOf(question.copy(text = "ا".repeat(Question.MAX_LENGTH + 1)))),
+            snapshot.copy(visits = listOf(99L to today)),
+            snapshot.copy(visits = snapshot.visits + snapshot.visits),
+            snapshot.copy(visits = listOf(1L to LocalDate.of(3000, 1, 1))),
+        ).forEach { bad -> assertThrows(IllegalArgumentException::class.java) { decode(encode(bad)) } }
+        // The longest question that can be written, and a visit a year ahead, must come back.
+        val long = snapshot.copy(questions = listOf(question.copy(text = "ا".repeat(Question.MAX_LENGTH))), visits = listOf(1L to today.plusYears(1)))
+        assertEquals(long, decode(encode(long)))
     }
 
     private fun encode(s: Repository.Snapshot) = BackupFile.encode(s, today)
@@ -321,13 +345,6 @@ class VaccineSummaryTest {
         assertEquals(1, s.given)
         assertEquals(4, s.total)
         assertEquals(2, s.lateDoses) // a1 and a2 are late, mmr is not due yet
-        assertEquals(0.25f, s.progress, 1e-6f)
-    }
-
-    @Test
-    fun nothingToDoMeansFullRing() {
-        val s = VaccinePlanner.Summary(given = 0, total = 0, lateDoses = 0)
-        assertEquals(1f, s.progress, 1e-6f)
     }
 }
 

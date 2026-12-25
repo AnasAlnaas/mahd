@@ -80,6 +80,7 @@ import ly.mahd.app.logic.MoonSky
 import ly.mahd.app.logic.PregnancyMath
 import ly.mahd.app.ui.components.AnswerMoon
 import ly.mahd.app.ui.components.AppIcon
+import ly.mahd.app.ui.components.ArtPatch
 import ly.mahd.app.ui.components.BlankLine
 import ly.mahd.app.ui.components.EmptyMoon
 import ly.mahd.app.ui.components.EntryEnd
@@ -87,10 +88,9 @@ import ly.mahd.app.ui.components.FadeInImage
 import ly.mahd.app.ui.components.FrameBox
 import ly.mahd.app.ui.components.FramedEntry
 import ly.mahd.app.ui.components.LocalParent
+import ly.mahd.app.ui.components.LightMoon
 import ly.mahd.app.ui.components.LocalToday
 import ly.mahd.app.ui.components.MarginEntry
-import ly.mahd.app.ui.components.MoonArt
-import ly.mahd.app.ui.components.MoonPatch
 import ly.mahd.app.ui.components.MovingPicture
 import ly.mahd.app.ui.components.NotebookPage
 import ly.mahd.app.ui.components.NotebookScreen
@@ -103,6 +103,7 @@ import ly.mahd.app.ui.components.SmallMoon
 import ly.mahd.app.ui.components.Smile
 import ly.mahd.app.ui.components.SparkBurst
 import ly.mahd.app.ui.components.Steps
+import ly.mahd.app.ui.components.ProgressArt
 import ly.mahd.app.ui.components.Warning
 import ly.mahd.app.ui.components.Written
 import ly.mahd.app.ui.components.fadeAndResize
@@ -236,7 +237,7 @@ private fun ExercisesPart(
 }
 
 /**
- * The daily program: a moon that fills as the day's exercises are ticked (with the small firework when all are done),
+ * The daily program: a bar that is coloured in as the day's exercises are ticked (with the small firework when all are done),
  * the pregnancy week as seven small moons (an earlier day of the week can be opened to tick a forgotten exercise),
  * and the exercises in order, each a row to tick.
  */
@@ -267,11 +268,12 @@ private fun DailyProgram(
     var advances by remember { mutableIntStateOf(0) }
     val firstTime = rememberFirstTime("routine:${profile.id}")
 
-    MoonPatch {
+    ArtPatch {
         val words = stringResource(R.string.count_of_total, count.toString(), ids.size.toString())
         val title = if (day == today) stringResource(R.string.routine_title) else stringResource(R.string.routine_day_title, Format.dayMonth(day))
-        MoonArt(
-            share = ExerciseRoutine.progress(done, ids),
+        ProgressArt(
+            done = count,
+            total = ids.size,
             pencil = violet,
             description = "$title: $words",
             heading = words,
@@ -385,7 +387,7 @@ private fun ProgramStep(
 private const val STEP_OPEN_MS = 450L
 
 /**
- * The pregnancy week as seven small moons, each lit by that day's share of the program. A day that has come can be
+ * The pregnancy week as seven days, each a moon: empty, coloured lightly once some of the exercises are done, and fully with all of them. A day that has come can be
  * opened (to tick a forgotten exercise); days still ahead are quiet.
  */
 @Composable
@@ -421,7 +423,11 @@ private fun WeekStrip(
                 ) {
                     val style = NotebookType.hint.grown(max = 1.2f)
                     Text(d.dayOfWeek.getDisplayName(DateTextStyle.NARROW, arabic), Modifier.clearAndSetSemantics {}, style = style)
-                    SmallMoon(MoonSky.phaseFor(ExerciseRoutine.progress(log[d], ids)), violet)
+                    when (ExerciseRoutine.doneCount(log[d], ids)) {
+                        0 -> EmptyMoon()
+                        ids.size -> SmallMoon(MoonSky.FULL, violet)
+                        else -> LightMoon(violet)
+                    }
                     Text(d.dayOfMonth.toString(), Modifier.clearAndSetSemantics {}, style = style)
                 }
             }

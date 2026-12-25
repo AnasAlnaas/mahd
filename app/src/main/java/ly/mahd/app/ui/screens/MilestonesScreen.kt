@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -52,6 +53,7 @@ import ly.mahd.app.data.Profile
 import ly.mahd.app.logic.ChildAge
 import ly.mahd.app.logic.MilestoneFocus
 import ly.mahd.app.logic.MoonSky
+import ly.mahd.app.ui.components.BAR_ART
 import ly.mahd.app.ui.components.BlankLine
 import ly.mahd.app.ui.components.EntryEnd
 import ly.mahd.app.ui.components.FramedEntry
@@ -62,12 +64,16 @@ import ly.mahd.app.ui.components.MarginEntry
 import ly.mahd.app.ui.components.MoonArt
 import ly.mahd.app.ui.components.NotebookList
 import ly.mahd.app.ui.components.NotebookPage
+import ly.mahd.app.ui.components.ON_ITS_WAY
 import ly.mahd.app.ui.components.PenChoice
 import ly.mahd.app.ui.components.Points
+import ly.mahd.app.ui.components.ProgressArt
 import ly.mahd.app.ui.components.Remark
 import ly.mahd.app.ui.components.SectionTitle
+import ly.mahd.app.ui.components.SmallBar
 import ly.mahd.app.ui.components.SmallMoon
 import ly.mahd.app.ui.components.SparkBurst
+import ly.mahd.app.ui.components.WaitInMoons
 import ly.mahd.app.ui.components.Warning
 import ly.mahd.app.ui.components.WideButton
 import ly.mahd.app.ui.components.Written
@@ -167,11 +173,12 @@ fun MilestonesScreen(app: MahdApp, profile: Profile) {
     val firstTime = rememberFirstTime("skills:${profile.id}")
     NotebookList(
         state = listState,
-        artHeight = MOON_ART,
+        artHeight = BAR_ART,
         art = {
             val count = stringResource(R.string.count_of_total, done.toString(), entries.size.toString())
-            MoonArt(
-                share = done / entries.size.toFloat(),
+            ProgressArt(
+                done = done,
+                total = entries.size,
                 pencil = book.gold,
                 description = "${stringResource(R.string.tab_milestones)}: $count",
                 heading = count,
@@ -192,7 +199,7 @@ fun MilestonesScreen(app: MahdApp, profile: Profile) {
                 }
                 if (!content.reviewed) Remark(stringResource(R.string.draft_notice))
                 BlankLine()
-                DomainMoons(content.domains, entries, shown)
+                DomainBars(content.domains, entries, shown)
             }
         }
 
@@ -289,17 +296,13 @@ private fun CountedTitle(title: String, count: Int, modifier: Modifier) =
 /** The answers in the order shown, from "does it" to "not yet". */
 private val ANSWERS = listOf(MilestoneAnswer.YES, MilestoneAnswer.PROGRESS, MilestoneAnswer.NOT_YET)
 
-/** A skill's moon: full when the child does it, half when on the way, empty before. */
-private fun phaseOf(answer: MilestoneAnswer?): Float = when (answer) {
-    MilestoneAnswer.YES -> MoonSky.FULL
-    MilestoneAnswer.PROGRESS -> MoonSky.phaseFor(0.5f)
-    else -> 0f
-}
-
+/** A skill's moon: coloured in when the child does it, lightly when on the way, empty before. */
 @Composable
 private fun SkillMoon(answer: MilestoneAnswer?) {
-    val phase by animateFloatAsState(phaseOf(answer), tween(600), label = "skill")
-    SmallMoon(phase, LocalNotebook.current.gold)
+    val known = answer == MilestoneAnswer.YES || answer == MilestoneAnswer.PROGRESS
+    val phase by animateFloatAsState(if (known) MoonSky.FULL else 0f, tween(600), label = "skill")
+    val strength by animateFloatAsState(if (answer == MilestoneAnswer.PROGRESS) ON_ITS_WAY else 1f, tween(600), label = "pressed")
+    SmallMoon(phase, LocalNotebook.current.gold, strength = strength)
 }
 
 /** "Yes / trying / not yet" as framed answers. Tapping the chosen one clears it. */
@@ -395,21 +398,20 @@ private fun MasteredSkill(
     }
 }
 
-/** One moon per area of development (social, language, thinking, movement), over every skill shown, each in its pencil. */
+/** A bar for each area of development (social, language, thinking, movement), over every skill shown, each in its pencil. */
 @Composable
-private fun DomainMoons(domains: List<MilestoneDomain>, entries: List<MilestoneFocus.Entry>, answers: Map<String, MilestoneAnswer>) {
+private fun DomainBars(domains: List<MilestoneDomain>, entries: List<MilestoneFocus.Entry>, answers: Map<String, MilestoneAnswer>) {
     val shown = domains.mapNotNull { d -> entries.filter { it.item.domain == d.id }.takeIf { it.isNotEmpty() }?.let { d to it } }
     // Plain paper behind, so the words do not cross the ruled lines.
     Row(Modifier.fillMaxWidth().background(LocalNotebook.current.paper).wholeLines().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         shown.forEach { (domain, items) ->
             val yes = items.count { answers[it.item.id] == MilestoneAnswer.YES }
             val pencil = domainPencil(domain.id)
-            val phase by animateFloatAsState(MoonSky.phaseFor(yes / items.size.toFloat()), tween(600), label = "domain")
             Column(
                 Modifier.weight(1f).padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                SmallMoon(phase, pencil, size = 48.dp)
+                SmallBar(yes, items.size, pencil, Modifier.width(56.dp).padding(top = 2.dp))
                 Text(
                     stringResource(R.string.count_of_total, yes.toString(), items.size.toString()),
                     Modifier.padding(top = 4.dp),
@@ -436,20 +438,22 @@ private fun Tips(tips: List<String>, modifier: Modifier = Modifier) {
     }
 }
 
-/** Before the first list: the moon fills as its day comes near, with ways to help the baby until then. */
+/** Before the first list: tonight's moon and the moon of the night it opens, with ways to help the baby until then. */
 @Composable
 private fun FirstListCountdown(first: MilestoneGroup, months: Double, corrected: Boolean, reviewed: Boolean) {
     val res = LocalContext.current.resources
     val gold = LocalNotebook.current.gold
     val firstTime = rememberFirstTime("first-list")
     val title = stringResource(R.string.milestones_first_list_title, first.title)
-    val days = Format.days(res, MilestoneFocus.daysUntil(first, months))
+    val left = MilestoneFocus.daysUntil(first, months)
+    val today = LocalToday.current
+    val days = Format.days(res, left)
     NotebookPage(
         artHeight = MOON_ART,
         art = {
             MoonArt(
-                share = (months / first.months).toFloat(),
-                pencil = gold,
+                sky = MoonSky.evening(today),
+                pencil = LocalNotebook.current.sun,
                 description = title,
                 heading = days,
                 firstTime = firstTime,
@@ -458,6 +462,7 @@ private fun FirstListCountdown(first: MilestoneGroup, months: Double, corrected:
         },
     ) {
         Written(stringResource(R.string.milestones_first_list_in, days), style = NotebookType.entry)
+        WaitInMoons(today.plusDays(left.toLong()))
         if (corrected) Written(stringResource(R.string.milestones_corrected_note), style = NotebookType.small)
         Tips(first.tipsFor(LocalParent.current).ifEmpty { return@NotebookPage })
         if (!reviewed) Remark(stringResource(R.string.draft_notice))

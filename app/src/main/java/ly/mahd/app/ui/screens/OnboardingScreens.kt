@@ -47,6 +47,7 @@ import ly.mahd.app.ui.components.AppIcon
 import ly.mahd.app.ui.components.BlankLine
 import ly.mahd.app.ui.components.EmptyMoon
 import ly.mahd.app.ui.components.FramedEntry
+import ly.mahd.app.ui.components.LightMoon
 import ly.mahd.app.ui.components.MarginEntry
 import ly.mahd.app.ui.components.NotebookPage
 import ly.mahd.app.ui.components.OpenNotebook
@@ -130,10 +131,10 @@ private fun WelcomeScreen(onContinue: () -> Unit) {
             Written(stringResource(R.string.welcome_subtitle), style = NotebookType.entry)
             BlankLine()
             val book = LocalNotebook.current
-            Feature(book.rose, 0.5f, stringResource(R.string.welcome_feature_pregnancy))
-            Feature(book.rose, 1f, stringResource(R.string.welcome_feature_vaccines))
-            Feature(book.teal, 1f, stringResource(R.string.welcome_feature_growth))
-            Feature(book.gold, 1f, stringResource(R.string.welcome_feature_milestones))
+            Feature(book.rose, stringResource(R.string.welcome_feature_pregnancy))
+            Feature(book.rose, stringResource(R.string.welcome_feature_vaccines))
+            Feature(book.teal, stringResource(R.string.welcome_feature_growth))
+            Feature(book.gold, stringResource(R.string.welcome_feature_milestones))
             MarginEntry(mark = { AppIcon(R.drawable.ic_lock, null, Modifier.size(24.dp), tint = book.ink) }) {
                 Written(stringResource(R.string.welcome_feature_privacy))
             }
@@ -147,8 +148,8 @@ private fun WelcomeScreen(onContinue: () -> Unit) {
 
 /** Something the notebook keeps, with the moon it is drawn with. */
 @Composable
-private fun Feature(pencil: Pencil, share: Float, text: String) =
-    MarginEntry(mark = { SmallMoon(MoonSky.phaseFor(share), pencil) }) { Written(text) }
+private fun Feature(pencil: Pencil, text: String) =
+    MarginEntry(mark = { SmallMoon(MoonSky.FULL, pencil) }) { Written(text) }
 
 @Composable
 private fun ChooseStartScreen(onPregnant: () -> Unit, onChild: () -> Unit, onRestore: () -> Unit) {
@@ -156,12 +157,12 @@ private fun ChooseStartScreen(onPregnant: () -> Unit, onChild: () -> Unit, onRes
         NotebookPage(artHeight = 132.dp, art = { StageMoons(64.dp, Modifier.align(Alignment.Center)) }) {
             val book = LocalNotebook.current
             PageHeading(stringResource(R.string.choose_title))
-            // A half moon for a pregnancy (on the way), a full one for a child who has arrived.
+            // Coloured in lightly for a baby on the way, fully for a child who has arrived.
             FramedEntry(
                 stringResource(R.string.choose_pregnant),
                 onPregnant,
                 hint = stringResource(R.string.choose_pregnant_hint),
-                mark = { SmallMoon(MoonSky.phaseFor(0.5f), book.rose, size = 36.dp) },
+                mark = { LightMoon(book.rose, size = 36.dp) },
             )
             FramedEntry(
                 stringResource(R.string.choose_child),

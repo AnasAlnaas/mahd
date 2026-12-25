@@ -68,6 +68,8 @@ object Routes {
     const val EXERCISES = "exercises"
     /** What the selected child eats. */
     const val CHILD_FOODS = "child_foods"
+    /** The questions for the doctor, of the selected profile. */
+    const val QUESTIONS = "questions"
     const val SETTINGS = "settings"
     const val ABOUT = "about"
 
@@ -76,11 +78,14 @@ object Routes {
     fun week(n: Int) = "week/$n"
     fun photo(id: Long) = "photo/$id"
 
+    /** What the child eats, open at one food. */
+    fun food(id: String) = "$CHILD_FOODS/$id"
+
     /** Side-by-side photos, starting with photo [firstId] (or the oldest one). */
     fun compare(firstId: Long?) = "compare/${firstId ?: 0}"
 
     /** Besides the tabs, the pages a notification can open. */
-    val FROM_REMINDERS = setOf(POSTPARTUM, HOSPITAL_BAG, CHILD_FOODS)
+    val FROM_REMINDERS = setOf(POSTPARTUM, HOSPITAL_BAG, CHILD_FOODS, QUESTIONS)
 
     val TABS = setOf(HOME, PREGNANCY, VACCINES, MILESTONES, GROWTH, INDEX, PHOTOS)
 }
