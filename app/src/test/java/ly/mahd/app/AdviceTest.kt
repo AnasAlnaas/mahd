@@ -97,6 +97,19 @@ class AdviceTest {
         assertTrue(AdviceRules.eligible(items, child(12, Sex.BOY), today).none { it.sex == "girl" })
     }
 
+    /** Scholars differ on reciting during nifas, so the texts that ask the mother to recite wait until it is over. */
+    @Test
+    fun theMotherIsNotAskedToReciteInTheFirstWeeks() {
+        val recite = setOf("q_nahl_78", "h_baqarah_bayt", "h_baqarah_ayatan", "h_yatataatau")
+        for (months in 0L..1L) assertTrue(AdviceRules.eligible(items, child(months), today).none { it.id in recite })
+        assertTrue(AdviceRules.eligible(items, child(2), today).map { it.id }.containsAll(recite))
+        // In those weeks she is invited to listen instead.
+        assertTrue(AdviceRules.eligible(items, child(0), today).any { it.id == "h_hajr_aisha" })
+        // Reading to the baby in the womb starts when it can hear.
+        assertTrue(AdviceRules.eligible(items, pregnancy(23), today).none { it.id == "q_muzzammil_20" })
+        assertTrue(AdviceRules.eligible(items, pregnancy(24), today).any { it.id == "q_muzzammil_20" })
+    }
+
     @Test
     fun oneItemPerDayAndItChanges() {
         val p = child(10)

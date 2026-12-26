@@ -116,6 +116,11 @@ Libyan vaccine schedule or Libyan dialect. Plan: MVP first, add features over ti
   ("معلومة علمية · في الصيف"). Advice notifications also go out on 1 Ramadan and the first day of each Eid with a
   greeting title. Vaccine reminders add a line when the due day is a public holiday (centre may be closed) or in Ramadan. Owner chose "sources only, no draft
   note" in the UI — the reflections should still be read by a qualified person before release. Ornate brackets ﴿ ﴾ come from Noto Naskh.
+  Practical advice (owner's request, 2026-12-26: "make people closer to Islam", 29 items, wording edited and approved by the owner: show any change first): each is a small thing to do today (read
+  to the baby in the womb from week 24, listen together, du'a in sujud, repeat the adhan, a prayer corner), resting on a verse or
+  hadith in the same file, for both parents, with `adviceFather`. Promise no special virtue the text does not state (no "sura for an
+  easy birth"), no counts or streaks. The owner took out the one about the child giving sadaqah: do not put it back. Texts that ask the mother to RECITE start at `minMonths` 2 (scholars differ on reciting in
+  nifas; there she is invited to listen, dhikr and du'a: `h_hajr_aisha`); AdviceTest checks.
 - Mother or father (owner's request, 2026-10-09): asked on first open (`ParentChoiceScreen`, before onboarding; also once
   for existing installs), changeable in Settings (`Prefs.parent`, `LocalParent`). Father = blue palette (`FatherLight/Dark`
   in Theme.kt; teal/gold/health colours unchanged) and masculine text. Text swap without touching screens: every string
