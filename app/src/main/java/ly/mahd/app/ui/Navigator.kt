@@ -70,6 +70,12 @@ object Routes {
     const val CHILD_FOODS = "child_foods"
     /** The questions for the doctor, of the selected profile. */
     const val QUESTIONS = "questions"
+    /** This moon, day by day, with what is waiting in it. */
+    const val MOON = "moon"
+    /** The slip for whoever looks after the child. */
+    const val CARER = "carer"
+    /** One vaccine visit: its doses, the measurements and the questions together (see [visitDay]). */
+    const val VISIT_DAY = "visit_day"
     const val SETTINGS = "settings"
     const val ABOUT = "about"
 
@@ -78,6 +84,8 @@ object Routes {
     fun week(n: Int) = "week/$n"
     fun photo(id: Long) = "photo/$id"
 
+    fun visitDay(visitId: String) = "$VISIT_DAY/$visitId"
+
     /** What the child eats, open at one food. */
     fun food(id: String) = "$CHILD_FOODS/$id"
 
@@ -85,7 +93,7 @@ object Routes {
     fun compare(firstId: Long?) = "compare/${firstId ?: 0}"
 
     /** Besides the tabs, the pages a notification can open. */
-    val FROM_REMINDERS = setOf(POSTPARTUM, HOSPITAL_BAG, CHILD_FOODS, QUESTIONS)
+    val FROM_REMINDERS = setOf(POSTPARTUM, HOSPITAL_BAG, CHILD_FOODS, QUESTIONS, VISIT_DAY)
 
     val TABS = setOf(HOME, PREGNANCY, VACCINES, MILESTONES, GROWTH, INDEX, PHOTOS)
 }

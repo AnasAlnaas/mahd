@@ -117,4 +117,8 @@
     <string name="notify_visit_none_m">إن خطر لك سؤال فاكتبه هنا قبل الزيارة.</string>
     <string name="search_label_m">ابحث في الدفتر</string>
     <string name="search_none_m">لا شيء في الدفتر بهذه الكلمة. جرّب كلمة أقصر، أو كلمة أخرى بالمعنى نفسه.</string>
+    <string name="visit_day_doses_hint_m">المس كل جرعة بعد أن يأخذها.</string>
+    <string name="carer_hint_m">صورة واحدة ترسلها لمن يبقى معه الطفل. تتغير مع عمره، فأرسل الجديدة كل شهرين أو ثلاثة.</string>
+    <string name="moon_visit_m">زيارة زوجتي للطبيبة</string>
+    <string name="child_danger_signs_footer_m">ثق بإحساسك: إذا شعرتَ أن طفلك ليس على ما يرام، راجع الطبيب حتى لو لم تكن العلامة في هذه القائمة.</string>
 </resources>

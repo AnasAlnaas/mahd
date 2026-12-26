@@ -276,22 +276,30 @@ private fun bandTextAndColor(band: GrowthMath.Band): Pair<String, Color> {
     }
 }
 
+/** "الوزن 8.2 كغ · الطول 68 سم" */
+@Composable
+internal fun measuresText(e: GrowthEntry): String = buildList {
+    e.weightKg?.let { add(stringResource(R.string.value_weight, Format.decimal(it, 2))) }
+    e.lengthCm?.let { add(stringResource(R.string.value_length, Format.decimal(it))) }
+    e.headCm?.let { add(stringResource(R.string.value_head, Format.decimal(it))) }
+}.joinToString(" · ")
+
 /** One measurement on the lines, with that night's moon beside it and a framed bin to delete it. */
 @Composable
 private fun MeasurementRow(e: GrowthEntry, modifier: Modifier, onDelete: () -> Unit) {
-    val parts = buildList {
-        e.weightKg?.let { add(stringResource(R.string.value_weight, Format.decimal(it, 2))) }
-        e.lengthCm?.let { add(stringResource(R.string.value_length, Format.decimal(it))) }
-        e.headCm?.let { add(stringResource(R.string.value_head, Format.decimal(it))) }
-    }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         MarginEntry(Modifier.weight(1f), mark = { SmallMoon(MoonSky.evening(e.date), LocalNotebook.current.teal, sky = true) }) {
             Written(Format.date(e.date), style = NotebookType.entry)
-            Written(parts.joinToString(" · "))
+            Written(measuresText(e))
         }
         PenIconButton(R.drawable.ic_delete, stringResource(R.string.action_delete), onDelete, Modifier.padding(end = 10.dp))
     }
 }
+
+/** What a child can weigh (kg) and measure (cm): anything else is a slip of the finger. */
+internal val WEIGHTS = 0.5..40.0
+internal val LENGTHS = 30.0..130.0
+internal val HEADS = 25.0..60.0
 
 /** Accepts "3.5", "3,5", Arabic digits "٣٫٥" — whatever the keyboard gives. */
 fun parseNumber(text: String): Double? {
@@ -325,9 +333,9 @@ private fun AddMeasurementSlip(
     val w = parseNumber(weight)
     val l = parseNumber(length)
     val h = parseNumber(head)
-    val weightOk = weight.isBlank() || (w != null && w in 0.5..40.0)
-    val lengthOk = length.isBlank() || (l != null && l in 30.0..130.0)
-    val headOk = head.isBlank() || (h != null && h in 25.0..60.0)
+    val weightOk = weight.isBlank() || (w != null && w in WEIGHTS)
+    val lengthOk = length.isBlank() || (l != null && l in LENGTHS)
+    val headOk = head.isBlank() || (h != null && h in HEADS)
     val anyValue = w != null || l != null || h != null
     val valid = weightOk && lengthOk && headOk && anyValue
 
@@ -365,7 +373,7 @@ private fun AddMeasurementSlip(
 }
 
 @Composable
-private fun NumberField(value: String, onValue: (String) -> Unit, label: String, ok: Boolean) = PenField(
+internal fun NumberField(value: String, onValue: (String) -> Unit, label: String, ok: Boolean) = PenField(
     label,
     value,
     { onValue(it.take(6)) },

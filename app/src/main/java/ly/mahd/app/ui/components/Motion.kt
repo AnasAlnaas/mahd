@@ -1,5 +1,6 @@
 package ly.mahd.app.ui.components
 
+import android.graphics.BitmapFactory
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
@@ -32,15 +33,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import ly.mahd.app.ui.theme.AppMotion
 
 // Everything here answers something the mother did or opened: a screen coming or going, a number changing, a finger
@@ -175,6 +181,18 @@ private val openedPages = mutableSetOf<Any>()
 /** True the first time the page [key] is opened after the app starts: its moon is coloured in then, and only then. */
 @Composable
 fun rememberFirstTime(key: Any): Boolean = remember(key) { openedPages.add(key) }
+
+/** The picture at [path] in the app's assets, read off the main thread; null until it is there (or if it is missing). */
+@Composable
+fun rememberAssetPicture(path: String): ImageBitmap? {
+    val assets = LocalContext.current.assets
+    val bitmap by produceState<ImageBitmap?>(null, path) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { assets.open(path).use { BitmapFactory.decodeStream(it) }?.asImageBitmap() }.getOrNull()
+        }
+    }
+    return bitmap
+}
 
 /**
  * A picture that fades in once it has loaded, instead of popping in. Draws nothing while [bitmap] is null; a picture

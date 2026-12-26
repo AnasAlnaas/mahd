@@ -1,7 +1,12 @@
 package ly.mahd.app.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
@@ -13,10 +18,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
 import ly.mahd.app.MahdApp
 import ly.mahd.app.R
 import ly.mahd.app.content.ChildFoodsContent
@@ -27,9 +34,10 @@ import ly.mahd.app.logic.ChildAge
 import ly.mahd.app.logic.ChildFoods
 import ly.mahd.app.logic.MoonSky
 import ly.mahd.app.ui.components.BlankLine
-import ly.mahd.app.ui.components.EmptyMoon
 import ly.mahd.app.ui.components.EntryEnd
+import ly.mahd.app.ui.components.FadeInImage
 import ly.mahd.app.ui.components.FramedEntry
+import ly.mahd.app.ui.components.LightMoon
 import ly.mahd.app.ui.components.LocalToday
 import ly.mahd.app.ui.components.MarginEntry
 import ly.mahd.app.ui.components.NotebookList
@@ -44,7 +52,10 @@ import ly.mahd.app.ui.components.Warning
 import ly.mahd.app.ui.components.Written
 import ly.mahd.app.ui.components.fold
 import ly.mahd.app.ui.components.grown
+import ly.mahd.app.ui.components.rememberAssetPicture
 import ly.mahd.app.ui.components.unfold
+import ly.mahd.app.ui.components.wholeLines
+import ly.mahd.app.ui.components.writingSpace
 import ly.mahd.app.ui.theme.LocalNotebook
 import ly.mahd.app.ui.theme.NotebookType
 
@@ -178,8 +189,8 @@ private fun FoodEntry(food: Food, months: Double, startOpen: Boolean) {
         hintLines = 2,
         end = EntryEnd.Fold(open),
         clickLabel = stringResource(if (open) R.string.visit_fold else R.string.visit_expand),
-        // The moon is full once the child may eat it.
-        mark = { if (allowed) SmallMoon(MoonSky.FULL, book.teal) else EmptyMoon() },
+        // Lightly coloured until the child may eat it (an empty moon would look like a box to tick).
+        mark = { if (allowed) SmallMoon(MoonSky.FULL, book.teal) else LightMoon(book.teal) },
     ) {
         if (tags.isNotEmpty()) {
             Text(
@@ -204,6 +215,7 @@ private fun FoodEntry(food: Food, months: Double, startOpen: Boolean) {
                         color = if (current) book.teal.text else book.print,
                     )
                     Written(step.text)
+                    ChildFoods.pictureAt(food, step, now.takeIf { allowed })?.let { FoodPicture(it) }
                 }
             }
             food.note?.let { Remark(it) }
@@ -211,6 +223,23 @@ private fun FoodEntry(food: Food, months: Double, startOpen: Boolean) {
         }
     }
 }
+
+/**
+ * How the food is cut or mashed at one age, drawn on the lines under its words: the whole food crossed out, then the way it
+ * is served. The words just above say the same, so a screen reader passes over it.
+ */
+@Composable
+private fun FoodPicture(name: String) {
+    val night = LocalNotebook.current.shadeAlpha == 0f
+    val bitmap = rememberAssetPicture("foods/$name${if (night) "n" else ""}.webp")
+    // Its place is kept while it loads.
+    Box(Modifier.wholeLines().writingSpace().padding(vertical = 6.dp).fillMaxWidth().aspectRatio(FOOD_PICTURE)) {
+        FadeInImage(bitmap, contentDescription = null, Modifier.fillMaxSize(), ContentScale.Fit)
+    }
+}
+
+/** Width to height of the drawings (tools/draw_foods.py). */
+private const val FOOD_PICTURE = 880f / 250f
 
 /** The small labels of a food: (text, whether it is a warning). */
 @Composable

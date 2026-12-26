@@ -81,6 +81,16 @@ object VaccinePlanner {
         return Summary(given = given, total = given + remaining, lateDoses = late)
     }
 
+    /** Late, or a few days away: Home puts it first. */
+    fun isUrgent(next: VisitPlan?): Boolean = next != null && next.daysUntilDue <= DoctorVisit.URGENT_DAYS
+
+    /**
+     * The visit whose own page is the place to record it: the next one when it is near or late. With several late ones
+     * (a child added late) there is none: the page of all the vaccines records them together.
+     */
+    fun visitOfTheDay(plans: List<VisitPlan>): VisitPlan? =
+        next(plans)?.takeIf { isUrgent(it) && plans.count { p -> !p.isComplete && p.daysUntilDue < 0 } <= 1 }
+
     /** The first visit that still has doses to give. */
     fun next(plans: List<VisitPlan>): VisitPlan? = plans.firstOrNull { !it.isComplete }
 }

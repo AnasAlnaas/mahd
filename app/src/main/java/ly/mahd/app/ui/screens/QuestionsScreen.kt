@@ -114,14 +114,7 @@ fun QuestionsScreen(app: MahdApp, profile: Profile, onBack: () -> Unit) {
             }
             items(page.questions, key = { it.id }) { question ->
                 Row(Modifier.animateItem(), verticalAlignment = Alignment.CenterVertically) {
-                    TickEntry(
-                        question.text,
-                        question.answered,
-                        onChange = { scope.launch { app.repository.setQuestionAnswered(question.id, it) } },
-                        pencil = violet,
-                        modifier = Modifier.weight(1f),
-                        struck = true,
-                    )
+                    QuestionTick(app, question, Modifier.weight(1f))
                     PenIconButton(
                         R.drawable.ic_delete,
                         stringResource(R.string.questions_delete, question.text),
@@ -168,9 +161,23 @@ fun QuestionsScreen(app: MahdApp, profile: Profile, onBack: () -> Unit) {
     }
 }
 
+/** One question, struck through once it is answered. */
+@Composable
+internal fun QuestionTick(app: MahdApp, question: Question, modifier: Modifier = Modifier) {
+    val scope = rememberCoroutineScope()
+    TickEntry(
+        question.text,
+        question.answered,
+        onChange = { scope.launch { app.repository.setQuestionAnswered(question.id, it) } },
+        pencil = LocalNotebook.current.violet,
+        modifier = modifier,
+        struck = true,
+    )
+}
+
 /** The field for a new question: added by its button, or by the keyboard's own. */
 @Composable
-private fun NewQuestion(profile: Profile, onAdd: (String) -> Unit) {
+internal fun NewQuestion(profile: Profile, onAdd: (String) -> Unit) {
     var text by rememberSaveable(profile.id) { mutableStateOf("") }
     fun add() {
         val written = text.trim()
@@ -193,21 +200,21 @@ private fun NewQuestion(profile: Profile, onAdd: (String) -> Unit) {
     WideButton(stringResource(R.string.questions_add), onClick = ::add, color = LocalNotebook.current.violet.text, enabled = text.isNotBlank(), icon = R.drawable.ic_add)
 }
 
-/** On Home, the day before a visit and on its day: the way to the questions. Nothing on other days. */
+/** On Home, in the last days before a visit and on its day: the way to the questions. */
 @Composable
-fun VisitEntry(app: MahdApp, profile: Profile, nav: Navigator) {
-    val today = LocalToday.current
+fun VisitEntry(page: DoctorPage, profile: Profile, nav: Navigator) {
     val res = LocalContext.current.resources
-    val page by remember(profile.id) { app.repository.doctorPage(profile.id) }.collectAsState(initial = null)
-    val shown = page?.takeIf { DoctorVisit.isNear(it.visit, today) } ?: return
-    val violet = LocalNotebook.current.violet
-    SectionTitle(visitTitle(res, profile, DoctorVisit.daysUntil(shown.visit, today) ?: 0), pencil = violet)
-    QuestionsEntry(shown, profile, nav)
+    val days = DoctorVisit.daysUntil(page.visit, LocalToday.current) ?: return
+    SectionTitle(
+        if (days <= 1) visitTitle(res, profile, days) else stringResource(R.string.visit_in, Format.days(res, days)),
+        pencil = LocalNotebook.current.violet,
+    )
+    QuestionsEntry(page, profile, nav, sayWhen = false)
 }
 
 /** The way to the page of questions, with how many are waiting. */
 @Composable
-private fun QuestionsEntry(page: DoctorPage?, profile: Profile, nav: Navigator) {
+private fun QuestionsEntry(page: DoctorPage?, profile: Profile, nav: Navigator, sayWhen: Boolean = true) {
     val res = LocalContext.current.resources
     val today = LocalToday.current
     val open = page?.open?.size ?: 0
@@ -217,7 +224,7 @@ private fun QuestionsEntry(page: DoctorPage?, profile: Profile, nav: Navigator) 
         onClick = { nav.push(Routes.QUESTIONS) },
         hint = when {
             open == 0 -> stringResource(R.string.questions_row)
-            days == null || days <= 1 -> res.getQuantityString(R.plurals.questions, open, open.toString())
+            !sayWhen || days == null || days <= 1 -> res.getQuantityString(R.plurals.questions, open, open.toString())
             else -> "${res.getQuantityString(R.plurals.questions, open, open.toString())} · ${stringResource(R.string.visit_in, Format.days(res, days))}"
         },
         mark = { SmallMoon(MoonSky.FULL, LocalNotebook.current.violet) },

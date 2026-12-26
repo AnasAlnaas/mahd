@@ -269,6 +269,27 @@ Every page is a page of the notebook (finished 2026-12-24). The Material look, R
   a comparison in `pregnancy.json` for these weeks, redraw and run `TrueSizeTest`.
 - `util/PaperPainter` is what the notifications and the slip share when they draw paper outside Compose.
 
+## Urgent first, vaccine day, this moon, the slip (owner's request, 2026-12-25)
+- **Emergency page**: first what the hospital asks (age, last weight with its date, week of birth if early; week and due date in a
+  pregnancy), then the signs under headings of what is seen. Each sign in `child_danger_signs.json` / `pregnancy.json` has a `group`;
+  the sentences are those the doctor approved, the headings and their order are new (a doctor should look at them). A baby under 3 months
+  sees its own signs first in each group; for an older child they stay in a list of their own at the end (`ChildDangerSigns.forAge`).
+- **Home**: what is late or at most 3 days away (`DoctorVisit.URGENT_DAYS`: vaccine, doctor visit; a pregnancy a week overdue) comes before
+  the moon; on other days the moon is first. The row of nights left Home for the page of this moon.
+- **Vaccine day** (`VisitDayScreen`, `Routes.visitDay(id)`): doses, weight and length, questions on one page. Home and the reminder of the day
+  open it (`VaccinePlanner.visitOfTheDay`: none when several visits are late, those are recorded together on the vaccines page).
+- **This moon** (`MoonScreen`, `logic/MoonCalendar`): opened by Home's big moon. The 29 or 30 days of the Hijri month, each a small real moon
+  with its ordinary date; a day with something waiting is in that thing's one pencil (rose vaccine or due date, violet visit, gold Islamic
+  day), and written under the grid (framed only when it opens a page). For a child, also the full moons since the birth.
+- **Slip for whoever looks after the child** (`CarerScreen`, `logic/CarerSlip`, index): one picture to send. Its short food lines are the
+  `carer` fields of `child_foods.json` (they only repeat what the points say) and its signs those with `"carer": true`, word for word. It says
+  that the food part is a draft while that file is unreviewed. No phone number on it. Speaks to neither parent.
+- An entry that opens a page never has an empty moon: `IndexEntry` has no default mark; a food not allowed yet has a `LightMoon`.
+- **Food drawings** (approved by the owner, 2026-12-26): each food tagged `choking` shows, under each age, the whole food crossed out, an arrow,
+  and how it is cut or mashed then. `picture` of a serve step in `child_foods.json` → `assets/foods/<name>.webp` (and `<name>n`, night), drawn by
+  `tools/draw_foods.py`. A drawing for several ages is shown once, at the child's own (`ChildFoods.pictureAt`). Peas from 12 months have none:
+  soft ones may be whole. If a step's words change, its drawing must still say the same.
+
 ## Wording (owner, 2026-12-24)
 No expressions Muslims here do not use: "باي باي" → "مع السلامة", "بيك بو" → "لعبة الاختباء", "برافو" → "ما شاء الله",
 songs → أناشيد, and "عيد" only for the two Eids. `WordingTest` lists the words and fails if one comes back; add to it

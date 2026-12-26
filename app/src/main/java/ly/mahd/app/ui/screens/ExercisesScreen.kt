@@ -1,6 +1,5 @@
 package ly.mahd.app.ui.screens
 
-import android.graphics.BitmapFactory
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -37,7 +36,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -49,7 +47,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -61,13 +58,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
 import java.time.format.TextStyle as DateTextStyle
+import java.time.LocalDate
 import java.util.Locale
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import ly.mahd.app.MahdApp
 import ly.mahd.app.R
 import ly.mahd.app.content.Exercise
@@ -107,6 +102,7 @@ import ly.mahd.app.ui.components.ProgressArt
 import ly.mahd.app.ui.components.Warning
 import ly.mahd.app.ui.components.Written
 import ly.mahd.app.ui.components.fadeAndResize
+import ly.mahd.app.ui.components.rememberAssetPicture
 import ly.mahd.app.ui.components.fold
 import ly.mahd.app.ui.components.grown
 import ly.mahd.app.ui.components.rememberFirstTime
@@ -527,15 +523,7 @@ private fun rememberAnimationsOn(): Boolean {
 
 /** A picture read from the app's files off the main thread (null while it loads). */
 @Composable
-private fun rememberPicture(name: String): ImageBitmap? {
-    val assets = LocalContext.current.assets
-    val bitmap by produceState<ImageBitmap?>(null, name) {
-        value = withContext(Dispatchers.IO) {
-            runCatching { assets.open("$PICTURE_DIR/$name.webp").use { BitmapFactory.decodeStream(it) }?.asImageBitmap() }.getOrNull()
-        }
-    }
-    return bitmap
-}
+private fun rememberPicture(name: String): ImageBitmap? = rememberAssetPicture("$PICTURE_DIR/$name.webp")
 
 /** The picture called [name] on its panel, moving if it has a movement; the panel keeps its place while the picture loads. */
 @Composable

@@ -77,6 +77,7 @@ import ly.mahd.app.ui.components.closeScreen
 import ly.mahd.app.ui.components.openScreen
 import ly.mahd.app.ui.screens.AboutScreen
 import ly.mahd.app.ui.screens.BabyBornScreen
+import ly.mahd.app.ui.screens.CarerScreen
 import ly.mahd.app.ui.screens.ChildDangerSignsScreen
 import ly.mahd.app.ui.screens.ChildFoodsScreen
 import ly.mahd.app.ui.screens.ChildFormScreen
@@ -88,6 +89,7 @@ import ly.mahd.app.ui.screens.HomeScreen
 import ly.mahd.app.ui.screens.HospitalBagScreen
 import ly.mahd.app.ui.screens.IndexScreen
 import ly.mahd.app.ui.screens.MilestonesScreen
+import ly.mahd.app.ui.screens.MoonScreen
 import ly.mahd.app.ui.screens.OnboardingFlow
 import ly.mahd.app.ui.screens.ParentChoiceScreen
 import ly.mahd.app.ui.screens.PhotoScreen
@@ -98,6 +100,7 @@ import ly.mahd.app.ui.screens.PregnancyScreen
 import ly.mahd.app.ui.screens.QuestionsScreen
 import ly.mahd.app.ui.screens.SettingsScreen
 import ly.mahd.app.ui.screens.VaccinesScreen
+import ly.mahd.app.ui.screens.VisitDayScreen
 import ly.mahd.app.ui.theme.AppMotion
 import ly.mahd.app.ui.theme.LocalNotebook
 import ly.mahd.app.ui.theme.NotebookType
@@ -303,7 +306,7 @@ private fun ScreenContent(app: MahdApp, nav: Navigator, profiles: List<Profile>,
             else BabyBornScreen(app, profile, onDone = { nav.selectTab(Routes.HOME) }, onClose = nav::back)
         }
         "week" -> PregnancyScreen(app, selected, nav, initialWeek = arg?.toIntOrNull(), standalone = true)
-        Routes.DANGER_SIGNS -> DangerSignsScreen(app, onBack = nav::back)
+        Routes.DANGER_SIGNS -> DangerSignsScreen(app, selected, onBack = nav::back)
         Routes.CHILD_DANGER_SIGNS -> ChildDangerSignsScreen(app, selected, onBack = nav::back)
         // Opened from Home or from a notification (like the bag and the foods below).
         Routes.POSTPARTUM ->
@@ -313,6 +316,15 @@ private fun ScreenContent(app: MahdApp, nav: Navigator, profiles: List<Profile>,
             if (selected.isPregnancy) HospitalBagScreen(app, selected, onBack = ::backOrHome)
             else redirect { nav.selectTab(Routes.HOME) }
         Routes.QUESTIONS -> QuestionsScreen(app, selected, onBack = ::backOrHome)
+        Routes.MOON -> MoonScreen(app, selected, nav, onBack = nav::back)
+        Routes.CARER ->
+            if (selected.isChild) CarerScreen(app, selected, onBack = nav::back)
+            else redirect { nav.selectTab(Routes.HOME) }
+        Routes.VISIT_DAY -> {
+            val visit = app.content.vaccines.visits.firstOrNull { it.id == arg }
+            if (selected.isChild && visit != null) VisitDayScreen(app, selected, visit, onBack = ::backOrHome)
+            else redirect { nav.selectTab(Routes.HOME) }
+        }
         Routes.EXERCISES -> ExercisesScreen(app, selected, onBack = nav::back)
         Routes.CHILD_FOODS ->
             if (selected.isChild) ChildFoodsScreen(app, selected, onBack = ::backOrHome, openFood = arg)

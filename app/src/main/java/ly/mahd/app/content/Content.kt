@@ -26,7 +26,9 @@ data class PregnancyWeek(
 data class PregnancyContent(
     val reviewed: Boolean,
     val weeks: List<PregnancyWeek>,
-    val dangerSigns: List<String>,
+    val dangerSigns: List<DangerSign>,
+    /** The headings the danger signs are found under. */
+    val dangerGroups: List<DangerGroup> = emptyList(),
     /** For the father, instead of the mother's "your body" and tip: what his wife may be going through, and how to help. */
     val fatherStages: List<FatherStage> = emptyList(),
 ) {
@@ -37,10 +39,16 @@ data class PregnancyContent(
     val lastWeek: Int get() = weeks.last().week
 }
 
-/** A list of "go to the hospital now" signs, with an optional heading (e.g. "under 3 months"). */
+/** One "go to the hospital now" sign, found under the heading [group]. [carer]: also on the slip for whoever looks after the child. */
+data class DangerSign(val text: String, val group: String, val carer: Boolean = false)
+
+/** A heading over danger signs of one kind: what a frightened parent sees (breathing, heat, …). */
+data class DangerGroup(val id: String, val title: String)
+
+/** Signs for one age, with an optional heading (e.g. "under 3 months"). */
 data class DangerSignSection(
     val title: String?,
-    val signs: List<String>,
+    val signs: List<DangerSign>,
     /** The section is about children younger than this (in months); null = any age. */
     val maxAgeMonths: Int? = null,
 )
@@ -48,7 +56,14 @@ data class DangerSignSection(
 data class ChildDangerSigns(
     val reviewed: Boolean,
     val sections: List<DangerSignSection>,
-)
+    val groups: List<DangerGroup> = emptyList(),
+) {
+    /** The signs that count at [months] of age, those of a very young baby first; and the sections for a younger child. */
+    fun forAge(months: Double): Pair<List<DangerSign>, List<DangerSignSection>> {
+        val (own, younger) = sections.partition { it.maxAgeMonths == null || months < it.maxAgeMonths }
+        return own.sortedBy { if (it.maxAgeMonths != null) 0 else 1 }.flatMap { it.signs } to younger
+    }
+}
 
 data class MilestoneDomain(val id: String, val title: String, val emoji: String)
 
@@ -156,7 +171,8 @@ class ContentRepository(private val opener: (String) -> InputStream) {
                 tip = w.optString("tip"),
             )
         }.sortedBy { it.week },
-        dangerSigns = o.getJSONArray("dangerSigns").strings(),
+        dangerSigns = parseDangerSigns(o.getJSONArray("dangerSigns")),
+        dangerGroups = parseDangerGroups(o.getJSONArray("dangerGroups")),
         fatherStages = o.optJSONArray("fatherStages")?.objects().orEmpty().map {
             FatherStage(it.getInt("fromWeek"), it.getInt("toWeek"), it.getString("wife"), it.getString("support"), it.optStringOrNull("smile"))
         },
@@ -270,7 +286,7 @@ class ContentRepository(private val opener: (String) -> InputStream) {
         beforeSix = o.getJSONArray("beforeSix").strings(),
         readiness = o.getJSONArray("readiness").strings(),
         stages = o.getJSONArray("stages").objects().map { s ->
-            FoodStage(s.getString("id"), s.getString("title"), s.getInt("fromMonths"), s.getInt("toMonths"), s.getJSONArray("points").strings())
+            FoodStage(s.getString("id"), s.getString("title"), s.getInt("fromMonths"), s.getInt("toMonths"), s.getJSONArray("points").strings(), s.getJSONArray("carer").strings())
         },
         safety = o.getJSONArray("safety").strings(),
         avoid = o.getJSONArray("avoid").strings(),
@@ -284,10 +300,12 @@ class ContentRepository(private val opener: (String) -> InputStream) {
                 group = f.getString("group"),
                 fromMonths = f.getInt("fromMonths"),
                 tags = f.getJSONArray("tags").strings().toSet(),
-                serve = f.getJSONArray("serve").objects().map { ServeStep(it.getInt("fromMonths"), it.getString("text")) },
+                serve = f.getJSONArray("serve").objects().map { ServeStep(it.getInt("fromMonths"), it.getString("text"), it.optStringOrNull("picture")) },
                 note = f.optStringOrNull("note"),
             )
         },
+        carerAlways = o.getJSONObject("carer").getString("always"),
+        carerAvoid = o.getJSONObject("carer").getJSONArray("avoid").objects().map { AvoidLine(it.getInt("untilMonths"), it.getString("text")) },
     )
 
     private fun parseChildDangerSigns(o: JSONObject) = ChildDangerSigns(
@@ -295,11 +313,16 @@ class ContentRepository(private val opener: (String) -> InputStream) {
         sections = o.getJSONArray("sections").objects().map { s ->
             DangerSignSection(
                 title = s.getString("title"),
-                signs = s.getJSONArray("signs").strings(),
+                signs = parseDangerSigns(s.getJSONArray("signs")),
                 maxAgeMonths = if (s.has("maxAgeMonths") && !s.isNull("maxAgeMonths")) s.getInt("maxAgeMonths") else null,
             )
         },
+        groups = parseDangerGroups(o.getJSONArray("groups")),
     )
+
+    private fun parseDangerSigns(a: JSONArray) = a.objects().map { DangerSign(it.getString("text"), it.getString("group"), it.optBoolean("carer")) }
+
+    private fun parseDangerGroups(a: JSONArray) = a.objects().map { DangerGroup(it.getString("id"), it.getString("title")) }
 
     private fun parseAdvice(o: JSONObject) = AdviceContent(
         reviewed = o.optBoolean("reviewed", false),
@@ -550,10 +573,24 @@ data class ChildFoodsContent(
     val allergySigns: List<String>,
     val groups: List<FoodGroup>,
     val foods: List<Food>,
+    /** For the slip for whoever looks after the child: how it eats at any age, and what it must not have. */
+    val carerAlways: String = "",
+    val carerAvoid: List<AvoidLine> = emptyList(),
 )
 
 /** Months [fromMonths]..[toMonths] (inclusive). */
-data class FoodStage(val id: String, val title: String, val fromMonths: Int, val toMonths: Int, val points: List<String>)
+data class FoodStage(
+    val id: String,
+    val title: String,
+    val fromMonths: Int,
+    val toMonths: Int,
+    val points: List<String>,
+    /** The same, in a few short lines for the slip for whoever looks after the child. */
+    val carer: List<String> = emptyList(),
+)
+
+/** Something not given to a child younger than [untilMonths], in a few words. */
+data class AvoidLine(val untilMonths: Int, val text: String)
 
 data class FoodGroup(val id: String, val title: String)
 
@@ -568,7 +605,8 @@ data class Food(
     val note: String?,
 )
 
-data class ServeStep(val fromMonths: Int, val text: String)
+/** How a food is served from this age on. [picture]: its drawing in assets/foods, for the foods that can choke. */
+data class ServeStep(val fromMonths: Int, val text: String, val picture: String? = null)
 
 /** [reviewed] is for the verses and hadith, [factsReviewed] for the science facts (medical content). */
 data class AdviceContent(val reviewed: Boolean, val items: List<AdviceItem>, val factsReviewed: Boolean = false)

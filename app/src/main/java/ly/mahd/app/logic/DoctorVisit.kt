@@ -12,6 +12,12 @@ object DoctorVisit {
     /** Today or tomorrow: Home, the slip and a reminder speak of it. */
     fun isNear(visit: LocalDate?, today: LocalDate): Boolean = daysUntil(visit, today).let { it != null && it <= 1 }
 
+    /** Within [URGENT_DAYS]: Home puts it first. */
+    fun isUrgent(visit: LocalDate?, today: LocalDate): Boolean = daysUntil(visit, today).let { it != null && it <= URGENT_DAYS }
+
+    /** What is this many days away or less comes first on Home, before the moon. */
+    const val URGENT_DAYS = 3
+
     /** Names one visit of one profile, so its page opens by itself only once. */
     fun key(profileId: Long, visit: LocalDate): String = "$profileId:$visit"
 }

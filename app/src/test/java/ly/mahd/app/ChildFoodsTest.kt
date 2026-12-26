@@ -92,4 +92,25 @@ class ChildFoodsTest {
         assertTrue(ChildFoods.showOnHome(content, 36.5))
         assertFalse(ChildFoods.showOnHome(content, 37.0))
     }
+
+    @Test
+    fun everyFoodThatCanChokeIsDrawnAndEveryDrawingIsUsed() {
+        val files = File("src/main/assets/foods").list().orEmpty().toSet()
+        val used = content.foods.flatMap { f -> f.serve.mapNotNull { it.picture } }.toSet()
+        assertEquals("by day and by night", used.flatMap { listOf("$it.webp", "${it}n.webp") }.toSet(), files)
+        content.foods.filter { "choking" in it.tags }.forEach { assertTrue("${it.id} has no drawing", it.serve.first().picture != null) }
+        // Soft peas may be given whole from one year: a crossed-out pea would say the opposite.
+        assertNull(content.foods.single { it.id == "peas" }.serve.single { it.fromMonths == 12 }.picture)
+    }
+
+    @Test
+    fun aDrawingForSeveralAgesIsShownOnceAtTheChildsOwnAge() {
+        val grapes = content.foods.single { it.id == "grapes" }
+        fun shown(months: Double) = ChildFoods.serveFor(grapes, months).let { now -> grapes.serve.filter { ChildFoods.pictureAt(grapes, it, now) != null }.map { it.fromMonths } }
+        assertEquals(listOf(6, 9), shown(7.0))
+        assertEquals(listOf(6, 9), shown(10.0))
+        assertEquals(listOf(6, 12), shown(14.0))
+        val olives = content.foods.single { it.id == "olives" }
+        assertEquals("not allowed yet", listOf(9), olives.serve.filter { ChildFoods.pictureAt(olives, it, null) != null }.map { it.fromMonths })
+    }
 }

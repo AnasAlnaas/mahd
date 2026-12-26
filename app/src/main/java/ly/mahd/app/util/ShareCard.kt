@@ -36,6 +36,8 @@ object ShareCard {
     private const val INK = 0xFF2A3D70.toInt()
     private const val PRINT = 0xFF2C2D31.toInt()
     private const val GOLD = 0xFF7C5600.toInt()
+    private const val TEAL = 0xFF23635F.toInt()
+    private const val RED = 0xFFB3262E.toInt()
 
     class Content(
         val appName: String,
@@ -116,14 +118,14 @@ object ShareCard {
         private val moon = BitmapFactory.decodeResource(context.resources, R.drawable.moon_small_gold)
         private val ring = BitmapFactory.decodeResource(context.resources, R.drawable.moon_small_ring)
 
-        /** A page of paper with the cover showing round it. */
-        fun page() {
+        /** A page of paper, [height] tall, with the cover showing round it. */
+        fun page(height: Float = HEIGHT.toFloat()) {
             canvas.drawColor(COVER)
             val paper = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = PAPER
                 setShadowLayer(14f, 0f, 6f, 0x40000000)
             }
-            canvas.drawRoundRect(RectF(24f, 24f, WIDTH - 24f, HEIGHT - 24f), 16f, 16f, paper)
+            canvas.drawRoundRect(RectF(24f, 24f, WIDTH - 24f, height - 24f), 16f, 16f, paper)
         }
 
         fun rule(y: Float) = canvas.drawLine(MARGIN.toFloat(), y, (WIDTH - MARGIN).toFloat(), y, Paint().apply { color = RULE; strokeWidth = 3f })
@@ -172,6 +174,64 @@ object ShareCard {
             val line = layout(text, 34f, PRINT, hand = false, WIDTH - MARGIN * 2, maxLines = 1)
             draw(line, HEIGHT - 48f - line.height)
         }
+    }
+
+    /** What someone who looks after the child for a few hours needs to know, on one picture. */
+    class Care(
+        val title: String,
+        val subtitle: String,
+        val eatsTitle: String,
+        val eats: List<String>,
+        val avoidTitle: String,
+        val avoid: List<String>,
+        val emergencyTitle: String,
+        val emergency: List<String>,
+        val note: String?,
+        val footer: String,
+    ) {
+        val spoken: String
+            get() = (listOf(title, subtitle, eatsTitle) + eats + (if (avoid.isEmpty()) emptyList() else listOf(avoidTitle) + avoid) + emergencyTitle + emergency + listOfNotNull(note))
+                .joinToString("\n")
+    }
+
+    /** As tall as its words need. */
+    fun renderCare(context: Context, content: Care): Bitmap {
+        val inner = WIDTH - MARGIN * 2
+        val dots = 46 // room for a dot before each line
+        val measure = Pen(context, Canvas())
+        class Part(val text: StaticLayout, val before: Float, val dot: Int?, val ruled: Boolean)
+        val parts = buildList {
+            fun add(text: String, size: Float, color: Int, hand: Boolean, before: Float) =
+                add(Part(measure.layout(text, size, color, hand, inner), before, dot = null, ruled = false))
+            fun section(title: String, lines: List<String>, color: Int) {
+                if (lines.isEmpty()) return
+                add(Part(measure.layout(title, 62f, color, hand = true, inner, Layout.Alignment.ALIGN_NORMAL), 26f, dot = null, ruled = false))
+                lines.forEach { add(Part(measure.layout(it, 41f, PRINT, hand = false, inner - dots, Layout.Alignment.ALIGN_NORMAL), 4f, color, ruled = true)) }
+            }
+            add(content.title, 100f, INK, hand = true, before = 0f)
+            add(content.subtitle, 38f, PRINT, hand = false, before = 0f)
+            section(content.eatsTitle, content.eats, TEAL)
+            section(content.avoidTitle, content.avoid, GOLD)
+            section(content.emergencyTitle, content.emergency, RED)
+            content.note?.let { add(it, 32f, PRINT, hand = false, before = 30f) }
+            add(content.footer, 32f, PRINT, hand = false, before = if (content.note == null) 30f else 0f)
+        }
+        val top = 60f
+        val height = top + parts.sumOf { (it.before + it.text.height).toDouble() }.toFloat() + 64f
+        val bitmap = Bitmap.createBitmap(WIDTH, height.toInt(), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val pen = Pen(context, canvas)
+        pen.page(height)
+        var y = top
+        for (part in parts) {
+            y += part.before
+            if (part.ruled) for (i in 0 until part.text.lineCount) pen.rule(y + part.text.getLineBaseline(i) + 14f)
+            part.dot?.let { color ->
+                canvas.drawCircle(WIDTH - MARGIN - 14f, y + part.text.getLineBottom(0) / 2f + 2f, 9f, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
+            }
+            y += pen.draw(part.text, y)
+        }
+        return bitmap
     }
 
     /** Two photos of a child side by side, each with its age (and date, weight) underneath. */

@@ -196,9 +196,9 @@ fun BoxScope.MoonArt(
     }
 }
 
-/** [ProgressArt] further down a page: the ruled lines stop for it. */
+/** A drawing [height] tall further down a page: the ruled lines stop for it. */
 @Composable
-fun ArtPatch(content: @Composable BoxScope.() -> Unit) {
+fun ArtPatch(height: Dp = BAR_ART, content: @Composable BoxScope.() -> Unit) {
     val paper = LocalNotebook.current.paper
     // The frame of a button just above hangs a little into this place, so the blank paper begins under it.
     val top = lineHeight() * 0.65f
@@ -207,7 +207,7 @@ fun ArtPatch(content: @Composable BoxScope.() -> Unit) {
             .fillMaxWidth()
             .drawBehind { drawRect(paper, Offset(0f, top.toPx()), Size(size.width, size.height - top.toPx())) }
             .wholeLines()
-            .height(BAR_ART),
+            .height(height),
         content = content,
     )
 }
@@ -257,7 +257,8 @@ private fun DrawScope.drawSmallMoon(
 /**
  * Many small moons in rows of [columns], the first at the right, each row [rowHeight] tall. In one drawing: forty moons
  * would otherwise open their pictures forty times. [faintFrom]: the moons from this one on are still to come, and only
- * sketched. [marked] stands on a tint of its pencil: tonight.
+ * sketched. [marked] stands on a tint of its pencil: tonight. [pencilOf]: another pencil for some of them. [raise]: how far
+ * above the middle of its row a moon stands, for words under it.
  */
 @Composable
 fun MoonRows(
@@ -271,9 +272,11 @@ fun MoonRows(
     sky: Boolean = false,
     faintFrom: Int = phases.size,
     marked: Int? = null,
+    pencilOf: (Int) -> Pencil = { pencil },
+    raise: Dp = 0.dp,
 ) {
     val book = LocalNotebook.current
-    val lit = bitmap(pencil.small)
+    val lit = phases.indices.map(pencilOf).distinct().associateWith { bitmap(it.small) }
     val shade = bitmap(R.drawable.moon_small_shade)
     val ring = bitmap(book.ringSmall)
     val rows = (phases.size + columns - 1) / columns
@@ -284,7 +287,7 @@ fun MoonRows(
         val side = min(size.toPx(), min(cell, row) * 0.86f)
         phases.forEachIndexed { i, phase ->
             val x = this.size.width - (i % columns + 0.5f) * cell
-            val y = (i / columns + 0.5f) * row
+            val y = (i / columns + 0.5f) * row - raise.toPx()
             if (i == marked) {
                 val half = Size(min(cell, side * 1.36f), min(row, side * 1.36f)) / 2f
                 drawRoundRect(
@@ -294,7 +297,7 @@ fun MoonRows(
             inset(x - side / 2, y - side / 2, this.size.width - x - side / 2, this.size.height - y - side / 2) {
                 val faint = i >= faintFrom
                 // Without its dark side, a sketched moon keeps a clear shape.
-                drawSmallMoon(phase, lit, shade.takeIf { sky && !faint }, ring, book.shadeAlpha, sky, if (faint) FAINT else 1f, if (faint) FAINT else 1f)
+                drawSmallMoon(phase, lit.getValue(pencilOf(i)), shade.takeIf { sky && !faint }, ring, book.shadeAlpha, sky, if (faint) FAINT else 1f, if (faint) FAINT else 1f)
             }
         }
     }

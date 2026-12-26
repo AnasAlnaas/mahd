@@ -92,6 +92,22 @@
     <string name="home_birth_moon">هكذا كان القمر في تلك الليلة</string>
     <string name="home_full_moon_number">القمر المكتمل رقم %1$s منذ الولادة</string>
     <string name="home_nights_hint">المسي أي قمر لتري ليلته</string>
+    <!-- The page of this moon: its days, and what is waiting in them. -->
+    <string name="moon_open">أيام هذا القمر</string>
+    <string name="moon_title">أيام هذا القمر</string>
+    <string name="moon_month">%1$s %2$s هـ</string>
+    <string name="moon_previous">القمر السابق</string>
+    <string name="moon_next">القمر القادم</string>
+    <string name="moon_waiting">مواعيد هذا القمر</string>
+    <string name="moon_nothing">لا مواعيد فيه.</string>
+    <string name="moon_visit">زيارة الطبيبة</string>
+    <string name="moon_visit_child">زيارة الطبيب</string>
+    <string name="moon_due">موعد الولادة المتوقع</string>
+    <string name="moon_today">اليوم</string>
+    <string name="moon_since_birth">أقمار منذ الولادة</string>
+    <string name="moon_age_then">العمر يومها: %1$s</string>
+    <string name="moon_days_ago">مضى عليه %1$s</string>
+    <string name="first_of_ramadan">أول رمضان</string>
     <string name="home_moon_label">قمر الليلة</string>
     <string name="moon_of_night">قمر ليلة %1$s</string>
     <!-- A pregnancy is nine moons, each a real month of 29 or 30 days. -->
@@ -296,6 +312,13 @@
     <string name="danger_signs_intro_title">لا تنتظري</string>
     <string name="danger_signs_intro">إذا ظهرت عليك أي علامة من هذه العلامات، اذهبي إلى أقرب مستشفى أو اتصلي بالإسعاف فورًا، حتى في الليل.</string>
     <string name="danger_signs_footer">ثقي بإحساسك: إذا شعرتِ أن شيئًا ليس على ما يرام، راجعي الطبيبة حتى لو لم يكن في هذه القائمة.</string>
+    <!-- What the hospital asks first, ready to be read out at the top of the page of danger signs -->
+    <string name="facts_title">أول ما يُسأل عنه في المستشفى</string>
+    <string name="fact_age">العمر: %1$s</string>
+    <string name="fact_weight">الوزن: %1$s كغ، يوم %2$s</string>
+    <string name="fact_early">الولادة: في الأسبوع %1$s من الحمل</string>
+    <string name="fact_pregnancy">الحمل: %1$s</string>
+    <string name="child_danger_signs_footer">ثقي بإحساسك: إذا شعرتِ أن طفلك ليس على ما يرام، راجعي الطبيب حتى لو لم تكن العلامة في هذه القائمة.</string>
     <string name="child_danger_signs_title">متى تذهبين بطفلك إلى الطوارئ فورًا؟</string>
     <string name="child_danger_signs_intro">إذا ظهرت على طفلك أي علامة من هذه العلامات، اذهبي به فورًا إلى أقرب مستشفى أو طوارئ أطفال، حتى في الليل.</string>
 
@@ -660,6 +683,25 @@
     <string name="notify_visit_questions">في الدفتر %1$s لهذه الزيارة.</string>
     <string name="notify_visit_none">إن خطر لكِ سؤال فاكتبيه هنا قبل الزيارة.</string>
 
+    <!-- One vaccine visit on one page, for the day itself -->
+    <string name="visit_day_date">يوم التطعيم</string>
+    <string name="visit_day_doses">الجرعات</string>
+    <string name="visit_day_doses_hint">المسي كل جرعة بعد أن يأخذها.</string>
+    <string name="visit_day_measures">الوزن والطول</string>
+    <string name="visit_day_save">حفظ القياس</string>
+
+    <!-- The slip for whoever looks after the child: a picture to send. It speaks to neither parent. -->
+    <string name="carer_title">قصاصة لمن يعتني بالطفل</string>
+    <string name="carer_row">للجدّة أو الخالة: أكله، وما لا يُعطى له، ومتى الطوارئ</string>
+    <string name="carer_hint">صورة واحدة ترسلينها لمن يبقى معه الطفل. تتغير مع عمره، فأرسلي الجديدة كل شهرين أو ثلاثة.</string>
+    <string name="carer_send">إرسال القصاصة</string>
+    <string name="carer_age">%1$s · كُتبت يوم %2$s</string>
+    <string name="carer_eats">الأكل</string>
+    <string name="carer_avoid">لا يُعطى له</string>
+    <string name="carer_emergency">إلى الطوارئ فورًا</string>
+    <string name="carer_draft">قسم الأكل مسودة لم يراجعها طبيب بعد.</string>
+    <string name="carer_footer">من تطبيق أطوار</string>
+
     <!-- Searching the notebook, on the index page -->
     <string name="search_label">ابحثي في الدفتر</string>
     <string name="search_example">حرارة، أو تمر، أو وزن</string>
@@ -667,6 +709,7 @@
     <string name="search_none">لا شيء في الدفتر بهذه الكلمة. جرّبي كلمة أقصر، أو كلمة أخرى بالمعنى نفسه.</string>
     <string name="search_skills">مهارات %1$s</string>
     <string name="search_growth_words">الوزن والطول ومحيط الرأس، ومنحنى النمو</string>
+    <string name="search_moon_words">التقويم الهجري، ورمضان، والعيد، ومواعيد التطعيم والزيارة</string>
     <string name="search_photos_words">صور الطفل، والتصوير بالكاميرا، والمقارنة بين صورتين</string>
 
     <!-- The drawing of the baby's true size, weeks 4 to 12 -->

@@ -361,13 +361,25 @@ fun BlankLine(modifier: Modifier = Modifier) = Spacer(modifier.height(lineHeight
 
 /** Words written on the lines, beside the margin. */
 @Composable
-fun Written(text: String, modifier: Modifier = Modifier, style: TextStyle = NotebookType.body, color: Color = LocalContentColor.current) {
-    Written(AnnotatedString(text), modifier, style, color)
+fun Written(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = NotebookType.body,
+    color: Color = LocalContentColor.current,
+    maxLines: Int = Int.MAX_VALUE,
+) {
+    Written(AnnotatedString(text), modifier, style, color, maxLines)
 }
 
 @Composable
-fun Written(text: AnnotatedString, modifier: Modifier = Modifier, style: TextStyle = NotebookType.body, color: Color = LocalContentColor.current) {
-    Text(text, modifier.fillMaxWidth().writingSpace(), color = color, style = style.grown())
+fun Written(
+    text: AnnotatedString,
+    modifier: Modifier = Modifier,
+    style: TextStyle = NotebookType.body,
+    color: Color = LocalContentColor.current,
+    maxLines: Int = Int.MAX_VALUE,
+) {
+    Text(text, modifier.fillMaxWidth().writingSpace(), color = color, style = style.grown(), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }
 
 /**

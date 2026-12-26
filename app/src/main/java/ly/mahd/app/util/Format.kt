@@ -25,6 +25,12 @@ object Format {
     /** e.g. "2 أكتوبر" (no year) */
     fun dayMonth(date: LocalDate): String = "${date.dayOfMonth} ${MONTHS[date.monthValue - 1]}"
 
+    // Monday first, as in java.time.
+    private val WEEKDAYS = arrayOf("الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد")
+
+    /** e.g. "الجمعة 2 أكتوبر" */
+    fun weekday(date: LocalDate): String = "${WEEKDAYS[date.dayOfWeek.value - 1]} ${dayMonth(date)}"
+
     /** One decimal place, dropping ".0": 3.0 → "3", 3.25 → "3.3". */
     fun decimal(value: Double, places: Int = 1): String {
         val text = String.format(Locale.US, "%.${places}f", value)

@@ -22,6 +22,7 @@ fun searchEntries(content: ContentRepository, profile: Profile, parent: Parent, 
     if (profile.isPregnancy) pregnancyEntries(content, profile, parent, today, string) else childEntries(content, profile, parent, today, string)
 
     add(SearchEntry(string(if (profile.isPregnancy) R.string.questions_title else R.string.questions_title_child), listOf(string(R.string.visit_label)), Routes.QUESTIONS, PageKind.MOTHER))
+    add(SearchEntry(string(R.string.moon_title), listOf(string(R.string.search_moon_words)), Routes.MOON, PageKind.PAGE))
     add(
         SearchEntry(
             string(R.string.settings_title),
@@ -38,7 +39,7 @@ fun searchEntries(content: ContentRepository, profile: Profile, parent: Parent, 
 
 private fun MutableList<SearchEntry>.pregnancyEntries(content: ContentRepository, profile: Profile, parent: Parent, today: LocalDate, string: (Int) -> String) {
     val pregnancy = content.pregnancy
-    add(SearchEntry(string(R.string.danger_signs_title), pregnancy.dangerSigns, Routes.DANGER_SIGNS, PageKind.EMERGENCY))
+    add(SearchEntry(string(R.string.danger_signs_title), pregnancy.dangerSigns.map { it.text }, Routes.DANGER_SIGNS, PageKind.EMERGENCY))
     val now = profile.dueDate?.let { PregnancyMath.gestationalAge(it, today).weeks } ?: 1
     pregnancy.weeks.forEach { w ->
         val stage = if (parent == Parent.FATHER) pregnancy.fatherStage(w.week) else null
@@ -54,7 +55,7 @@ private fun MutableList<SearchEntry>.pregnancyEntries(content: ContentRepository
 private fun MutableList<SearchEntry>.childEntries(content: ContentRepository, profile: Profile, parent: Parent, today: LocalDate, string: (Int) -> String) {
     val birth = profile.birthDate ?: return
     val months = ChildAge.months(birth, today)
-    add(SearchEntry(string(R.string.child_danger_signs_title), content.childDangerSigns.sections.flatMap { it.signs }, Routes.CHILD_DANGER_SIGNS, PageKind.EMERGENCY))
+    add(SearchEntry(string(R.string.child_danger_signs_title), content.childDangerSigns.sections.flatMap { s -> s.signs.map { it.text } }, Routes.CHILD_DANGER_SIGNS, PageKind.EMERGENCY))
     content.vaccines.visits.forEach { visit ->
         val lines = visit.doses.map { "${it.name}: ${it.description}" } + visit.doses.mapNotNull { it.note }
         add(SearchEntry(visit.title, lines, Routes.VACCINES, PageKind.VACCINE, order = abs(visit.months - months.toInt())))
@@ -66,6 +67,7 @@ private fun MutableList<SearchEntry>.childEntries(content: ContentRepository, pr
         add(SearchEntry(string(R.string.search_skills).format(group.title), lines, Routes.MILESTONES, PageKind.SKILL, order = -group.months))
     }
     add(SearchEntry(string(R.string.milestones_warnings_title), content.milestones.warnings, Routes.MILESTONES, PageKind.SKILL, order = 1))
+    add(SearchEntry(string(R.string.carer_title), listOf(string(R.string.carer_row)), Routes.CARER, PageKind.PAGE))
     add(SearchEntry(string(R.string.tab_growth), listOf(string(R.string.search_growth_words)), Routes.GROWTH, PageKind.GROWTH))
     add(SearchEntry(string(R.string.tab_photos), listOf(string(R.string.search_photos_words)), Routes.PHOTOS, PageKind.PAGE))
     if (PostpartumRules.isActive(birth, today, content.postpartum.lastDay)) {

@@ -1,55 +1,32 @@
 package ly.mahd.app.ui.screens
 
 import android.content.res.Resources
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.absoluteOffset
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
-import kotlin.math.roundToInt
 import ly.mahd.app.MahdApp
 import ly.mahd.app.R
 import ly.mahd.app.content.MilestoneGroup
@@ -58,6 +35,7 @@ import ly.mahd.app.content.tipsFor
 import ly.mahd.app.data.Parent
 import ly.mahd.app.data.Profile
 import ly.mahd.app.logic.ChildAge
+import ly.mahd.app.logic.DoctorVisit
 import ly.mahd.app.logic.MoonMonths
 import ly.mahd.app.logic.MoonSky
 import ly.mahd.app.logic.PostpartumRules
@@ -65,9 +43,8 @@ import ly.mahd.app.logic.PregnancyMath
 import ly.mahd.app.logic.VaccinePlanner
 import ly.mahd.app.ui.Navigator
 import ly.mahd.app.ui.Routes
+import ly.mahd.app.ui.components.ArtPatch
 import ly.mahd.app.ui.components.BlankLine
-import ly.mahd.app.ui.components.DrawnMoon
-import ly.mahd.app.ui.components.FrameBox
 import ly.mahd.app.ui.components.FramedEntry
 import ly.mahd.app.ui.components.LocalParent
 import ly.mahd.app.ui.components.LocalToday
@@ -94,11 +71,31 @@ fun HomeScreen(app: MahdApp, profile: Profile, family: List<Profile>, nav: Navig
     if (profile.isPregnancy) PregnancyHome(app, profile, family, nav) else ChildHome(app, profile, family, nav)
 }
 
-private val MOON = 232.dp
-private val MOON_TOP = 12.dp
-private val UNDER_MOON = 26.dp
+/**
+ * Home's page: tonight's moon first, then the rest. When something cannot wait ([urgent]: a vaccine or a visit that is late
+ * or a few days away), it comes before the moon.
+ */
+@Composable
+private fun HomePage(urgent: (@Composable ColumnScope.() -> Unit)?, moon: @Composable BoxScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    if (urgent == null) {
+        NotebookPage(artHeight = SKY_MOON, art = moon, content = content)
+    } else {
+        NotebookPage {
+            urgent()
+            BlankLine()
+            ArtPatch(SKY_MOON, moon)
+            content()
+        }
+    }
+}
 
-private fun percent(phase: Float): String = (MoonSky.litShare(phase) * 100).roundToInt().toString()
+/** Tonight's moon on Home; its note opens the page of this moon. */
+@Composable
+private fun BoxScope.TonightsMoon(firstTime: Boolean, nav: Navigator) {
+    val today = LocalToday.current
+    val phase = MoonSky.evening(today)
+    SkyMoon(today, phase, startPhase = if (firstTime) phase - 34f else null, onOpen = { nav.push(Routes.MOON) })
+}
 
 // ----- Pregnancy -----
 
@@ -115,13 +112,24 @@ private fun PregnancyHome(app: MahdApp, profile: Profile, family: List<Profile>,
     val week = app.content.pregnancy.week(ga.weeks.coerceAtLeast(1))
     val daysLeft = PregnancyMath.daysUntilDue(due, today)
     val firstTime = rememberFirstTime("home:${profile.id}")
+    val doctor by remember(profile.id) { app.repository.doctorPage(profile.id) }.collectAsState(initial = null)
+    val visit = doctor ?: return
+    val visitIsUrgent = DoctorVisit.isUrgent(visit.visit, today)
+    // A week or more after the due date, the way to turn the pregnancy into a child comes first.
+    val overdue = daysLeft < -7
 
-    NotebookPage(
-        artHeight = MOON_TOP + MOON + UNDER_MOON,
-        art = {
-            val phase = MoonSky.evening(today)
-            SkyMoon(today, phase, startPhase = if (firstTime) phase - 34f else null)
+    HomePage(
+        urgent = if (!visitIsUrgent && !overdue) null else {
+            {
+                if (overdue) {
+                    SectionTitle(stringResource(R.string.baby_born_question), pencil = book.rose)
+                    Written(stringResource(R.string.baby_born_overdue_hint))
+                    WideButton(stringResource(R.string.baby_born_button), onClick = { nav.push(Routes.born(profile.id)) }, color = book.rose.text)
+                }
+                if (visitIsUrgent) VisitEntry(visit, profile, nav)
+            }
         },
+        moon = { TonightsMoon(firstTime, nav) },
     ) {
         PageHeading(stringResource(R.string.pregnancy_week_number, ga.weeks.toString()))
         Written(
@@ -133,13 +141,6 @@ private fun PregnancyHome(app: MahdApp, profile: Profile, family: List<Profile>,
         )
         Written(stringResource(R.string.pregnancy_exact_age, Format.gestationalAge(res, ga.weeks, ga.days)), style = NotebookType.small)
         PregnancyMoons(due, today, PregnancyMath.trimester(ga.weeks))
-        VisitEntry(app, profile, nav)
-        // A week or more after the due date, the way to turn the pregnancy into a child comes first.
-        if (daysLeft < -7) {
-            SectionTitle(stringResource(R.string.baby_born_question), pencil = book.rose)
-            Written(stringResource(R.string.baby_born_overdue_hint))
-            WideButton(stringResource(R.string.baby_born_button), onClick = { nav.push(Routes.born(profile.id)) }, color = book.rose.text)
-        }
         if (askForReminders) RemindersPrompt(app, profile)
         SectionTitle(stringResource(R.string.section_baby), pencil = book.rose)
         FramedEntry(
@@ -221,134 +222,45 @@ private fun ChildHome(app: MahdApp, profile: Profile, family: List<Profile>, nav
     val advice = rememberTodaysAdvice(app, profile, family)
     val firstTime = rememberFirstTime("home:${profile.id}")
 
-    // The nights in the row of moons: the birth, every full moon since, and tonight.
-    val fullMoons = remember(birth, today) { MoonSky.fullMoons(birth.plusDays(1), today) }
-    val nights = remember(fullMoons) { (listOf(birth) + fullMoons + today).distinct() }
-    var chosen by rememberSaveable(birth, today) { mutableIntStateOf(nights.lastIndex) }
-    val night = nights[chosen.coerceIn(nights.indices)]
-    fun phaseOf(date: LocalDate) = if (date != today && date != birth) MoonSky.FULL else MoonSky.evening(date)
-    val phase = phaseOf(night)
+    val doctor by remember(profile.id) { app.repository.doctorPage(profile.id) }.collectAsState(initial = null)
+    val visit = doctor ?: return
+    val visitIsUrgent = DoctorVisit.isUrgent(visit.visit, today)
+    val vaccineIsUrgent = VaccinePlanner.isUrgent(VaccinePlanner.next(plans))
 
-    NotebookPage(
-        artHeight = MOON_TOP + MOON + UNDER_MOON,
-        art = { SkyMoon(night, phase, startPhase = if (firstTime) phase - 34f else null) },
-    ) {
-        PageHeading(if (night == birth && night != today) stringResource(R.string.home_birth_night) else Format.age(res, ChildAge.period(birth, night)))
-        // The age in days too (the heading already says it in days during the first month).
-        val inDays = ChildAge.period(birth, today).toTotalMonths() >= 1
-        val corrected = ChildAge.usesCorrectedAge(birth, profile.weeksAtBirth, today)
-        when {
-            night == today -> {
-                if (inDays) {
-                    Written(stringResource(R.string.age_in_days, Format.days(res, ChildAge.days(birth, today).toInt())))
-                }
-                if (corrected) {
-                    val correctedBirth = ChildAge.correctedBirthDate(birth, profile.weeksAtBirth)
-                    Written(
-                        if (today.isBefore(correctedBirth)) {
-                            // Not yet at the original due date: "corrected age" would be negative.
-                            stringResource(R.string.corrected_age_before_term, Format.age(res, ChildAge.period(today, correctedBirth)))
-                        } else {
-                            stringResource(R.string.corrected_age_line, Format.age(res, ChildAge.period(correctedBirth, today)))
-                        },
-                    )
-                }
-                Written(res.getQuantityString(R.plurals.full_moons_since_birth, fullMoons.size, fullMoons.size.toString()))
+    HomePage(
+        urgent = if (!visitIsUrgent && !vaccineIsUrgent) null else {
+            {
+                if (vaccineIsUrgent) NextVaccineEntry(plans, nav)
+                if (visitIsUrgent) VisitEntry(visit, profile, nav)
             }
-            night == birth -> Written(stringResource(R.string.home_birth_moon))
-            else -> Written(stringResource(R.string.home_full_moon_number, (fullMoons.indexOf(night) + 1).toString()))
+        },
+        moon = { TonightsMoon(firstTime, nav) },
+    ) {
+        PageHeading(Format.age(res, ChildAge.period(birth, today)))
+        // The age in days too (the heading already says it in days during the first month).
+        if (ChildAge.period(birth, today).toTotalMonths() >= 1) {
+            Written(stringResource(R.string.age_in_days, Format.days(res, ChildAge.days(birth, today).toInt())))
         }
-        // Another night has less to say: blank lines keep the row of moons where the finger is.
-        if (night != today) repeat(listOf(inDays, corrected).count { it }) { BlankLine() }
-        NightsRow(nights, chosen, ::phaseOf, onChoose = { chosen = it })
-        VisitEntry(app, profile, nav)
+        if (ChildAge.usesCorrectedAge(birth, profile.weeksAtBirth, today)) {
+            val correctedBirth = ChildAge.correctedBirthDate(birth, profile.weeksAtBirth)
+            Written(
+                if (today.isBefore(correctedBirth)) {
+                    // Not yet at the original due date: "corrected age" would be negative.
+                    stringResource(R.string.corrected_age_before_term, Format.age(res, ChildAge.period(today, correctedBirth)))
+                } else {
+                    stringResource(R.string.corrected_age_line, Format.age(res, ChildAge.period(correctedBirth, today)))
+                },
+            )
+        }
         // The mother's own forty days, right under the baby's age (shown only until the six-week check-up).
         if (PostpartumRules.isActive(birth, today, app.content.postpartum.lastDay)) {
             SectionTitle(stringResource(R.string.postpartum_title), pencil = LocalNotebook.current.violet)
             PostpartumEntry(app, profile, nav, named = false)
         }
         if (askForReminders) RemindersPrompt(app, profile)
-        NextVaccineEntry(plans, nav)
+        if (!vaccineIsUrgent) NextVaccineEntry(plans, nav)
         advice?.let { AdviceEntry(it, app.content.advice.factsReviewed) }
         TipEntry(group)
-    }
-}
-
-/** The moon of one night, large, with its date pencilled beside it and an arrow from one to the other. */
-@Composable
-private fun BoxScope.SkyMoon(night: LocalDate, phase: Float, startPhase: Float?) {
-    val today = LocalToday.current
-    val book = LocalNotebook.current
-    BoxWithConstraints(Modifier.matchParentSize()) {
-        // Left of the note; smaller on a narrow phone, so the note keeps its place.
-        val side = minOf(MOON, maxWidth - 150.dp)
-        val left = ((maxWidth - 114.dp - side) / 2).coerceIn(8.dp, 36.dp)
-        val middle = MOON_TOP + MOON / 2
-        DrawnMoon(
-            phase = phase,
-            pencil = book.sun,
-            size = side,
-            description = if (night == today) stringResource(R.string.home_moon_tonight, percent(phase))
-            else stringResource(R.string.home_moon_on, Format.date(night), percent(phase)),
-            modifier = Modifier.align(Alignment.TopEnd).absoluteOffset(x = left, y = middle - side / 2),
-            sky = true,
-            startPhase = startPhase,
-        )
-        // A note stays beside its drawing, so it grows with the phone's text size only a little.
-        Column(Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 20.dp).width(96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (night == today) NoteText(stringResource(R.string.home_tonight))
-            NoteText(Format.dayMonth(night))
-            if (night != today) NoteText(night.year.toString())
-        }
-        Canvas(Modifier.matchParentSize()) {
-            val u = density // one dp
-            val tip = Offset((left + side).toPx() + 16 * u, middle.toPx() + 24 * u)
-            val path = Path().apply {
-                moveTo(tip.x + 44 * u, tip.y - 56 * u)
-                cubicTo(tip.x + 48 * u, tip.y - 28 * u, tip.x + 32 * u, tip.y - 5 * u, tip.x, tip.y)
-                moveTo(tip.x + 10 * u, tip.y - 8 * u)
-                lineTo(tip.x - 1 * u, tip.y)
-                lineTo(tip.x + 11 * u, tip.y + 6 * u)
-            }
-            drawPath(path, book.ink, style = Stroke(1.6f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
-    }
-}
-
-@Composable
-private fun NoteText(text: String) = Text(text, color = LocalNotebook.current.ink, style = NotebookType.note.grown(max = 1.15f), textAlign = TextAlign.Center)
-
-/**
- * The birth night, each full moon since, and tonight, oldest first; tapping one draws that night's moon above. All in
- * one frame, with a line of words saying so, and the chosen night in a frame of its own.
- */
-@Composable
-private fun NightsRow(nights: List<LocalDate>, chosen: Int, phaseOf: (LocalDate) -> Float, onChoose: (Int) -> Unit) {
-    val today = LocalToday.current
-    val sun = LocalNotebook.current.sun
-    if (nights.size < 2) return
-    Written(stringResource(R.string.home_nights_hint), style = NotebookType.small)
-    FrameBox(Modifier.height(lineHeight(2))) {
-        LazyRow(
-            Modifier.fillMaxSize().padding(horizontal = 6.dp),
-            state = rememberLazyListState(initialFirstVisibleItemIndex = nights.lastIndex), // opens at tonight, the last one
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            itemsIndexed(nights) { i, night ->
-                val phase = phaseOf(night)
-                val label = if (night == today) stringResource(R.string.home_moon_tonight, percent(phase))
-                else stringResource(R.string.home_moon_on, Format.date(night), percent(phase))
-                Box(
-                    Modifier
-                        .size(46.dp, 48.dp)
-                        .then(if (i == chosen) Modifier.background(sun.stroke.copy(alpha = 0.13f), RoundedCornerShape(10.dp)) else Modifier)
-                        .clip(RoundedCornerShape(10.dp))
-                        .selectable(i == chosen, role = Role.RadioButton, onClick = { onChoose(i) })
-                        .semantics { contentDescription = label },
-                    contentAlignment = Alignment.Center,
-                ) { SmallMoon(phase, sun, size = if (i == chosen) 34.dp else 26.dp, sky = true) }
-            }
-        }
     }
 }
 
@@ -359,11 +271,13 @@ private fun NextVaccineEntry(plans: List<VaccinePlanner.VisitPlan>, nav: Navigat
     val book = LocalNotebook.current
     val next = VaccinePlanner.next(plans)
     val late = next != null && next.daysUntilDue < 0
+    // When its day is near, the page of that visit; otherwise the page of all the vaccines.
+    val day = VaccinePlanner.visitOfTheDay(plans)
     SectionTitle(stringResource(if (late) R.string.late_vaccine_title else R.string.next_vaccine_title), pencil = book.rose)
     FramedEntry(
         title = next?.visit?.title ?: stringResource(R.string.all_vaccines_done),
         titleColor = if (late) book.red else book.print,
-        onClick = { nav.selectTab(Routes.VACCINES) },
+        onClick = { if (day != null) nav.push(Routes.visitDay(day.visit.id)) else nav.selectTab(Routes.VACCINES) },
         hint = next?.let { "${vaccineWhenText(res, it.daysUntilDue)} · ${Format.date(it.dueDate)}" },
         hintColor = if (late) book.red else book.print,
         line = if (late) book.red else book.frame,

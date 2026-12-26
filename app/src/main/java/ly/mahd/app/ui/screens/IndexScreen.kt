@@ -56,7 +56,6 @@ import ly.mahd.app.ui.Routes
 import ly.mahd.app.ui.components.AppIcon
 import ly.mahd.app.ui.components.BlankLine
 import ly.mahd.app.ui.components.ButtonRow
-import ly.mahd.app.ui.components.EmptyMoon
 import ly.mahd.app.ui.components.FramedEntry
 import ly.mahd.app.ui.components.LocalParent
 import ly.mahd.app.ui.components.LocalResumeCount
@@ -119,6 +118,9 @@ private fun IndexPages(app: MahdApp, profile: Profile, nav: Navigator) {
             val birth = profile.birthDate ?: today
             PostpartumEntry(app, profile, nav)
             PhotosEntry(app, profile, nav)
+            IndexEntry(stringResource(R.string.carer_title), stringResource(R.string.carer_row), onClick = { nav.push(Routes.CARER) }) {
+                SmallMoon(MoonSky.FULL, LocalNotebook.current.sun)
+            }
             val months = ChildAge.months(birth, today)
             if (ChildFoods.showOnHome(app.content.childFoods, months)) {
                 IndexEntry(
@@ -228,9 +230,9 @@ private fun SlipIndexEntry() {
     }
 }
 
-/** One page in the index: its name, a line about it, and its mark (an empty moon by default). */
+/** One page in the index: its name, a line about it, and its mark: never an empty moon, which looks like a box to tick. */
 @Composable
-private fun IndexEntry(title: String, hint: String, onClick: () -> Unit, mark: @Composable () -> Unit = { EmptyMoon() }) =
+private fun IndexEntry(title: String, hint: String, onClick: () -> Unit, mark: @Composable () -> Unit) =
     FramedEntry(title, onClick, hint = hint, mark = mark)
 
 /** The mother's الأربعين, with tonight's moon in her pencil; nothing once it is over. [named] = with its name. */
@@ -295,7 +297,7 @@ private fun PhotosEntry(app: MahdApp, profile: Profile, nav: Navigator) {
     ) {
         val shown = picture
         if (shown == null) {
-            EmptyMoon()
+            SmallMoon(MoonSky.FULL, LocalNotebook.current.sun)
         } else {
             Image(
                 shown,

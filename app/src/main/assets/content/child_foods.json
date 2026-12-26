@@ -1,6 +1,6 @@
 {
   "reviewed": false,
-  "note": "What the child eats, from about 6 months to 3 years (owner's request, 2026-11-28). DRAFT, medical content: the screen shows the draft notice while reviewed is false; a paediatrician must read it. Written for the app (not copied) from WHO Guideline for complementary feeding of infants and young children 6-23 months (2023), NHS Start for Life (Weaning; Foods to avoid giving babies and young children), AAP HealthyChildren (Starting solid foods; Choking prevention; Allergen introduction, Pediatrics 2019), CDC (Foods and drinks for 6 to 24 month olds) and NIAID peanut guidelines (2017); Solid Starts was only used to cross-check. Breastfeeding only: never mention bottles or formula. Everything speaks to neither parent (no 'كِ' or 'تِ'). Home shows the row from showFromMonths to showUntilMonths. A food's 'fromMonths' and each 'serve' step's 'fromMonths' are 6, 9 or 12; a serve step applies from its age until the next one. Tags: allergen, choking (a common choking risk when served wrong), iron (rich in iron). Food ids are stable: never rename one.",
+  "note": "What the child eats, from about 6 months to 3 years (owner's request, 2026-11-28). DRAFT, medical content: the screen shows the draft notice while reviewed is false; a paediatrician must read it. Written for the app (not copied) from WHO Guideline for complementary feeding of infants and young children 6-23 months (2023), NHS Start for Life (Weaning; Foods to avoid giving babies and young children), AAP HealthyChildren (Starting solid foods; Choking prevention; Allergen introduction, Pediatrics 2019), CDC (Foods and drinks for 6 to 24 month olds) and NIAID peanut guidelines (2017); Solid Starts was only used to cross-check. Breastfeeding only: never mention bottles or formula. Everything speaks to neither parent (no 'كِ' or 'تِ'). Home shows the row from showFromMonths to showUntilMonths. A food's 'fromMonths' and each 'serve' step's 'fromMonths' are 6, 9 or 12; a serve step applies from its age until the next one. Tags: allergen, choking (a common choking risk when served wrong), iron (rich in iron). Food ids are stable: never rename one. \"carer\" (in each stage, and once for what to avoid) = the short lines on the slip for whoever looks after the child: they only repeat, shorter, what the points say. A serve step's \"picture\" = its drawing in assets/foods (tools/draw_foods.py: the whole food crossed out, then how it is served at that age); when the text of a step changes, look at its drawing too.",
   "source": "منظمة الصحة العالمية (إرشادات التغذية التكميلية 2023)، هيئة الصحة البريطانية NHS، الأكاديمية الأمريكية لطب الأطفال AAP، مراكز CDC",
   "showFromMonths": 5,
   "showUntilMonths": 36,
@@ -21,6 +21,7 @@
       "title": "من 6 إلى 8 أشهر",
       "fromMonths": 6,
       "toMonths": 8,
+      "carer": ["أكل مهروس فيه كتل لينة، أو قطع لينة بحجم إصبع الكبير يمسكها بيده.", "من وجبة إلى ثلاث وجبات في اليوم، ورشفات ماء في كوب مفتوح.", "إذا أدار وجهه أو أغلق فمه يتوقف الأكل، بلا إجبار."],
       "points": [
         "حليب الأم يبقى غذاءه الأول: تستمر الرضاعة كالمعتاد، والأكل يُضاف إليها.",
         "البداية مرة في اليوم بملاعق قليلة، ثم مرتان إلى ثلاث وجبات في اليوم قبل نهاية الشهر الثامن.",
@@ -36,6 +37,7 @@
       "title": "من 9 إلى 11 شهرًا",
       "fromMonths": 9,
       "toMonths": 11,
+      "carer": ["أكل مفروم أو قطع لينة صغيرة بحجم اللقمة.", "ثلاث إلى أربع وجبات في اليوم، ووجبة خفيفة أو اثنتان.", "يُؤخذ نصيبه من أكل العائلة قبل الملح والشطة."],
       "points": [
         "ثلاث إلى أربع وجبات في اليوم، ووجبة خفيفة أو اثنتان، مع استمرار الرضاعة.",
         "الأكل مقطع صغيرًا أو مفروم، وقطع لينة بحجم اللقمة يلتقطها بإصبعين.",
@@ -49,6 +51,7 @@
       "title": "من سنة إلى 3 سنوات",
       "fromMonths": 12,
       "toMonths": 36,
+      "carer": ["أكل العائلة مقطعًا صغيرًا، بقليل من الملح.", "ثلاث وجبات وحوالي وجبتين خفيفتين في اليوم.", "شرابه الماء والحليب."],
       "points": [
         "ثلاث وجبات وحوالي وجبتين خفيفتين في اليوم.",
         "يأكل أكل العائلة مقطعًا صغيرًا، بقليل من الملح.",
@@ -78,6 +81,15 @@
     "سمك القرش وسمك أبو سيف: فيهما زئبق كثير.",
     "حليب البقر مشروبًا رئيسيًا قبل السنة (في الطبخ لا بأس به من ستة أشهر)."
   ],
+  "carer": {
+    "always": "يأكل وهو جالس، وشخص كبير معه طوال الوقت.",
+    "avoid": [
+      { "untilMonths": 12, "text": "العسل، ولو قليلًا في الأكل." },
+      { "untilMonths": 12, "text": "الملح ومكعبات المرق، والسكر والحلويات والعصير." },
+      { "untilMonths": 60, "text": "المكسرات الكاملة وحبة العنب الكاملة: خطر اختناق." },
+      { "untilMonths": 60, "text": "الشاي والقهوة." }
+    ]
+  },
   "allergens": [
     "الأطعمة التي تسبب الحساسية كثيرًا تُعطى من ستة أشهر تقريبًا، ولا فائدة من تأخيرها: البيض، والفول السوداني، والسمسم (الطحينة)، والسمك، والقمح، وحليب البقر في الأكل، والمكسرات المطحونة.",
     "يُقدَّم واحد منها جديد كل مرة، بكمية صغيرة، في الصباح، ثم يُنتظر يومان أو ثلاثة قبل الجديد التالي.",
@@ -169,9 +181,9 @@
       "fromMonths": 6,
       "tags": ["choking"],
       "serve": [
-        { "fromMonths": 6, "text": "تمر بلا نواة، منقوع في ماء دافئ ثم مهروس حتى يصير عجينة، يُخلط بالعصيدة أو الشوفان." },
-        { "fromMonths": 9, "text": "تمر طري بلا نواة، مقطع شرائح رفيعة طولية." },
-        { "fromMonths": 12, "text": "تمر طري بلا نواة، مقطع قطعًا صغيرة. يُنزع غشاؤه إن كان قاسيًا." }
+        { "fromMonths": 6, "text": "تمر بلا نواة، منقوع في ماء دافئ ثم مهروس حتى يصير عجينة، يُخلط بالعصيدة أو الشوفان.", "picture": "dates_paste" },
+        { "fromMonths": 9, "text": "تمر طري بلا نواة، مقطع شرائح رفيعة طولية.", "picture": "dates_strips" },
+        { "fromMonths": 12, "text": "تمر طري بلا نواة، مقطع قطعًا صغيرة. يُنزع غشاؤه إن كان قاسيًا.", "picture": "dates_pieces" }
       ],
       "note": "التمرة الكاملة لا تُعطى للطفل الصغير: لزجة وقد تسد الحلق."
     },
@@ -192,8 +204,8 @@
       "fromMonths": 9,
       "tags": ["choking"],
       "serve": [
-        { "fromMonths": 9, "text": "حبة أو اثنتان، مغسولة من الملح، بلا نواة، مقطعة أرباعًا طولية." },
-        { "fromMonths": 12, "text": "قليل ومغسول، بلا نواة، مقطع أرباعًا." }
+        { "fromMonths": 9, "text": "حبة أو اثنتان، مغسولة من الملح، بلا نواة، مقطعة أرباعًا طولية.", "picture": "olives_quarters" },
+        { "fromMonths": 12, "text": "قليل ومغسول، بلا نواة، مقطع أرباعًا.", "picture": "olives_quarters" }
       ],
       "note": "الزيتون مالح، فيبقى قليلًا."
     },
@@ -237,9 +249,9 @@
       "fromMonths": 6,
       "tags": ["choking"],
       "serve": [
-        { "fromMonths": 6, "text": "مطبوخ حتى يلين ومهروس، أو مبشور نيئًا." },
-        { "fromMonths": 9, "text": "شرائح مطبوخة لينة، أو مبشور." },
-        { "fromMonths": 12, "text": "شرائح رقيقة جدًا، أو مبشور. القطع الصلبة النيئة خطر اختناق." }
+        { "fromMonths": 6, "text": "مطبوخ حتى يلين ومهروس، أو مبشور نيئًا.", "picture": "apple_mash" },
+        { "fromMonths": 9, "text": "شرائح مطبوخة لينة، أو مبشور.", "picture": "apple_cooked" },
+        { "fromMonths": 12, "text": "شرائح رقيقة جدًا، أو مبشور. القطع الصلبة النيئة خطر اختناق.", "picture": "apple_thin" }
       ]
     },
     {
@@ -271,9 +283,9 @@
       "fromMonths": 6,
       "tags": ["choking"],
       "serve": [
-        { "fromMonths": 6, "text": "مقطع أرباعًا طولية ومهروس قليلًا." },
-        { "fromMonths": 9, "text": "كل حبة مقطعة أرباعًا طولية." },
-        { "fromMonths": 12, "text": "يبقى مقطعًا أرباعًا طولية حتى 5 سنوات على الأقل. الحبة الكاملة من أكثر ما يسبب الاختناق." }
+        { "fromMonths": 6, "text": "مقطع أرباعًا طولية ومهروس قليلًا.", "picture": "grapes_mashed" },
+        { "fromMonths": 9, "text": "كل حبة مقطعة أرباعًا طولية.", "picture": "grapes_quarters" },
+        { "fromMonths": 12, "text": "يبقى مقطعًا أرباعًا طولية حتى 5 سنوات على الأقل. الحبة الكاملة من أكثر ما يسبب الاختناق.", "picture": "grapes_quarters" }
       ]
     },
     {
@@ -316,9 +328,9 @@
       "fromMonths": 6,
       "tags": ["choking"],
       "serve": [
-        { "fromMonths": 6, "text": "مسلوق حتى يلين تمامًا، مهروس أو أصابع لينة تنضغط بين الإصبعين." },
-        { "fromMonths": 9, "text": "قطع صغيرة مطبوخة لينة." },
-        { "fromMonths": 12, "text": "مطبوخ أو مبشور نيئًا. أصابع الجزر النيئة صلبة وخطر اختناق." }
+        { "fromMonths": 6, "text": "مسلوق حتى يلين تمامًا، مهروس أو أصابع لينة تنضغط بين الإصبعين.", "picture": "carrot_soft" },
+        { "fromMonths": 9, "text": "قطع صغيرة مطبوخة لينة.", "picture": "carrot_cubes" },
+        { "fromMonths": 12, "text": "مطبوخ أو مبشور نيئًا. أصابع الجزر النيئة صلبة وخطر اختناق.", "picture": "carrot_grated" }
       ]
     },
     {
@@ -394,8 +406,8 @@
       "fromMonths": 6,
       "tags": ["choking"],
       "serve": [
-        { "fromMonths": 6, "text": "مطبوخة في الصلصة بلا ملح، أو الطماطم الكبيرة الناضجة شرائح بلا قشر." },
-        { "fromMonths": 9, "text": "الطماطم الصغيرة (الكرزية) مقطعة أرباعًا طولية دائمًا." }
+        { "fromMonths": 6, "text": "مطبوخة في الصلصة بلا ملح، أو الطماطم الكبيرة الناضجة شرائح بلا قشر.", "picture": "tomato_soft" },
+        { "fromMonths": 9, "text": "الطماطم الصغيرة (الكرزية) مقطعة أرباعًا طولية دائمًا.", "picture": "tomato_quarters" }
       ]
     },
     {
@@ -405,8 +417,8 @@
       "fromMonths": 6,
       "tags": ["choking"],
       "serve": [
-        { "fromMonths": 6, "text": "مطبوخة ومهروسة." },
-        { "fromMonths": 9, "text": "مطبوخة لينة، وكل حبة مضغوطة بالشوكة." },
+        { "fromMonths": 6, "text": "مطبوخة ومهروسة.", "picture": "peas_mash" },
+        { "fromMonths": 9, "text": "مطبوخة لينة، وكل حبة مضغوطة بالشوكة.", "picture": "peas_pressed" },
         { "fromMonths": 12, "text": "مطبوخة لينة، ويمكن تقديمها كاملة إذا كانت تنهرس بين الإصبعين." }
       ]
     },
@@ -532,9 +544,9 @@
       "fromMonths": 6,
       "tags": ["iron", "choking"],
       "serve": [
-        { "fromMonths": 6, "text": "مهروس ناعمًا (حمص بطحينة في البيت بلا ملح)." },
-        { "fromMonths": 9, "text": "كل حبة مطبوخة لينة مضغوطة بالشوكة." },
-        { "fromMonths": 12, "text": "حبات لينة مضغوطة أو مقطعة أنصافًا. الحبة الكاملة الصلبة خطر اختناق." }
+        { "fromMonths": 6, "text": "مهروس ناعمًا (حمص بطحينة في البيت بلا ملح).", "picture": "chickpeas_mash" },
+        { "fromMonths": 9, "text": "كل حبة مطبوخة لينة مضغوطة بالشوكة.", "picture": "chickpeas_pressed" },
+        { "fromMonths": 12, "text": "حبات لينة مضغوطة أو مقطعة أنصافًا. الحبة الكاملة الصلبة خطر اختناق.", "picture": "chickpeas_halves" }
       ]
     },
     {
@@ -591,8 +603,8 @@
       "fromMonths": 6,
       "tags": ["allergen", "choking"],
       "serve": [
-        { "fromMonths": 6, "text": "زبدة فول سوداني ناعمة، مخففة بالماء الدافئ أو حليب الأم، أو مخلوطة بالشوفان. قليل جدًا أول مرة." },
-        { "fromMonths": 12, "text": "زبدة ناعمة مدهونة رقيقًا على الخبز. لا تُعطى بالملعقة ولا الحبات الكاملة قبل 5 سنوات." }
+        { "fromMonths": 6, "text": "زبدة فول سوداني ناعمة، مخففة بالماء الدافئ أو حليب الأم، أو مخلوطة بالشوفان. قليل جدًا أول مرة.", "picture": "peanut_thin" },
+        { "fromMonths": 12, "text": "زبدة ناعمة مدهونة رقيقًا على الخبز. لا تُعطى بالملعقة ولا الحبات الكاملة قبل 5 سنوات.", "picture": "peanut_bread" }
       ],
       "note": "من مسببات الحساسية: إعطاؤه مبكرًا وبانتظام يقلل خطر حساسيته. الطفل المصاب بإكزيما شديدة أو حساسية بيض: يُسأل الطبيب أولًا."
     },
@@ -615,8 +627,8 @@
       "fromMonths": 6,
       "tags": ["allergen", "choking"],
       "serve": [
-        { "fromMonths": 6, "text": "مطحون ناعمًا جدًا ومخلوط بالشوفان أو الزبادي." },
-        { "fromMonths": 12, "text": "مطحون أو زبدة ناعمة. الحبات الكاملة أو المكسرة لا تُعطى قبل 5 سنوات." }
+        { "fromMonths": 6, "text": "مطحون ناعمًا جدًا ومخلوط بالشوفان أو الزبادي.", "picture": "almonds_ground" },
+        { "fromMonths": 12, "text": "مطحون أو زبدة ناعمة. الحبات الكاملة أو المكسرة لا تُعطى قبل 5 سنوات.", "picture": "almonds_ground" }
       ]
     },
     {

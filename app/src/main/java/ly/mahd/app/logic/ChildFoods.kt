@@ -42,4 +42,14 @@ object ChildFoods {
         val m = wholeMonths(months)
         return m >= START_MONTHS && m >= food.fromMonths
     }
+
+    /**
+     * The drawing to show under [step], or null. One that serves several ages is shown once: at the child's own age
+     * ([now], null when the food is not allowed yet) if it is among them, otherwise at the first.
+     */
+    fun pictureAt(food: Food, step: ServeStep, now: ServeStep?): String? {
+        val picture = step.picture ?: return null
+        val place = now?.takeIf { it.picture == picture } ?: food.serve.first { it.picture == picture }
+        return picture.takeIf { step == place }
+    }
 }

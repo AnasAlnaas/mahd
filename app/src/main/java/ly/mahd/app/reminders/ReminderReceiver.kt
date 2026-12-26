@@ -296,7 +296,9 @@ class ReminderReceiver : BroadcastReceiver() {
                     // Only mark as sent if it was really shown, so a reminder is not lost
                     // when notifications are blocked and later allowed.
                     val note = NotebookNote(title, text) { it.rose }
-                    if (send(context, NotificationKind.REMINDER, key, note, profile.id, Routes.VACCINES)) sent = true
+                    // On the day itself, the page of that visit.
+                    val route = if (d <= 0 && VaccinePlanner.visitOfTheDay(plans) == plan) Routes.visitDay(plan.visit.id) else Routes.VACCINES
+                    if (send(context, NotificationKind.REMINDER, key, note, profile.id, route)) sent = true
                 }
 
                 // The mother's postnatal check-ups (WHO): one reminder each, keyed by the birth date so twins share it.

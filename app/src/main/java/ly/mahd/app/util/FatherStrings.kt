@@ -103,4 +103,8 @@ internal val FATHER_STRINGS: Map<Int, Int> = mapOf(
     R.string.notify_visit_none to R.string.notify_visit_none_m,
     R.string.search_label to R.string.search_label_m,
     R.string.search_none to R.string.search_none_m,
+    R.string.visit_day_doses_hint to R.string.visit_day_doses_hint_m,
+    R.string.carer_hint to R.string.carer_hint_m,
+    R.string.moon_visit to R.string.moon_visit_m,
+    R.string.child_danger_signs_footer to R.string.child_danger_signs_footer_m,
 )
