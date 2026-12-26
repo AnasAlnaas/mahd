@@ -235,6 +235,11 @@ Every page is a page of the notebook (finished 2026-12-24). The Material look, R
   `exercises.json`. Never inside danger signs or mood, never at the wife's expense. The owner
   approved 13 lines (2026-12-24) and turned down two (weeks 21–27, exercises after the birth: no line there now). Show the
   owner any new or changed line before it goes in.
+- Humour for the mother (owner's request, 2026-12-26), in the same `Smile`: `smile` in `pregnancy.json` weeks (9, 14, 18, 26, 32, 36), in
+  `postpartum.json` stages, in both parts of `exercises.json` and in `hospital_bag.json`. The owner approved 14 lines and turned down two (weeks 8
+  and 40: no line there). The same rules, and nothing about her weight or looks, nor in weeks whose advice is urgent.
+- **Boy or girl** (owner, 2026-12-26): a light line that speaks of a baby already born has a second wording for a girl (`smileGirl`,
+  `smileFatherGirl`; `LightWord.of(sex)`; the owner approved these 7), and FatherTest fails if it is missing. Before the birth the app does not know, so "طفلك / هو" stays.
 - A check-up reminder opens الأربعين: `openFromReminder` accepts `Routes.FROM_REMINDERS` besides the tabs.
 
 ## Notifications (owner's request, 2026-12-24)

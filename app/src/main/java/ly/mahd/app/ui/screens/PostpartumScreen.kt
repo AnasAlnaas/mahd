@@ -106,7 +106,7 @@ fun PostpartumScreen(app: MahdApp, child: Profile, onBack: () -> Unit) {
 
             SectionTitle(stringResource(R.string.postpartum_tips_title), pencil = violet)
             Points(if (father) stage.tipsFather else stage.tips, violet.text)
-            if (father) stage.smileFather?.let { Smile(it, violet.text) }
+            (if (father) stage.smileFather else stage.smile)?.let { Smile(it.of(child.sex), violet.text) }
 
             BlankLine()
             Warning(stringResource(R.string.postpartum_emergency_title), Modifier.animateContentSize(AppMotion.defaultSpatial())) {
@@ -212,6 +212,7 @@ fun HospitalBagScreen(app: MahdApp, pregnancy: Profile, onBack: () -> Unit) {
             },
         ) {
             Written(stringResource(R.string.bag_hint))
+            if (LocalParent.current != Parent.FATHER) bag.smile?.let { Smile(it, violet.text) }
             bag.groups.forEach { group ->
                 SectionTitle(group.title, pencil = violet)
                 group.items.forEach { item ->

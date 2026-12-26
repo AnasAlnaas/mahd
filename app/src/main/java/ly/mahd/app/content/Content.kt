@@ -2,6 +2,7 @@ package ly.mahd.app.content
 
 import android.content.res.AssetManager
 import ly.mahd.app.data.Parent
+import ly.mahd.app.data.Sex
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.InputStream
@@ -21,7 +22,14 @@ data class PregnancyWeek(
     val baby: String,
     val mother: String,
     val tip: String,
+    /** A light word for the mother under the tip, in a few weeks only. */
+    val smile: String? = null,
 )
+
+/** A light word, written for a boy (or when it makes no difference) and, where the words change, for a [girl]. */
+data class LightWord(val text: String, val girl: String? = null) {
+    fun of(sex: Sex?): String = if (sex == Sex.GIRL && girl != null) girl else text
+}
 
 data class PregnancyContent(
     val reviewed: Boolean,
@@ -169,6 +177,7 @@ class ContentRepository(private val opener: (String) -> InputStream) {
                 baby = w.optString("baby"),
                 mother = w.optString("mother"),
                 tip = w.optString("tip"),
+                smile = w.optStringOrNull("smile"),
             )
         }.sortedBy { it.week },
         dangerSigns = parseDangerSigns(o.getJSONArray("dangerSigns")),
@@ -210,7 +219,8 @@ class ContentRepository(private val opener: (String) -> InputStream) {
                 caesarean = s.getJSONArray("caesarean").strings(),
                 tips = s.getJSONArray("tips").strings(),
                 tipsFather = s.getJSONArray("tipsFather").strings(),
-                smileFather = s.optStringOrNull("smileFather"),
+                smile = s.lightWord("smile"),
+                smileFather = s.lightWord("smileFather"),
             )
         }.sortedBy { it.fromDay },
         emergencySigns = o.getJSONArray("emergencySigns").strings(),
@@ -227,6 +237,7 @@ class ContentRepository(private val opener: (String) -> InputStream) {
     )
 
     private fun parseHospitalBag(o: JSONObject) = HospitalBag(
+        smile = o.optStringOrNull("smile"),
         groups = o.getJSONArray("groups").objects().map { g ->
             BagGroup(
                 id = g.getString("id"),
@@ -268,6 +279,7 @@ class ContentRepository(private val opener: (String) -> InputStream) {
             stopSigns = p.getJSONArray("stopSigns").strings(),
             father = p.getJSONArray("father").strings(),
             fatherSmile = p.optStringOrNull("fatherSmile"),
+            smile = p.lightWord("smile"),
             source = p.getString("source"),
         )
         return ExercisesContent(
@@ -391,8 +403,9 @@ data class PostpartumStage(
     /** Written to the mother. */
     val tips: List<String>,
     val tipsFather: List<String>,
-    /** A light word for the father under his tips. */
-    val smileFather: String? = null,
+    /** A light word for the mother under her tips, and for the father under his. */
+    val smile: LightWord? = null,
+    val smileFather: LightWord? = null,
 )
 
 data class PostnatalCheckup(val id: String, val fromDay: Int, val toDay: Int, val title: String, val text: String)
@@ -473,6 +486,8 @@ data class ExercisePart(
     val source: String,
     /** A light word for the father under that. */
     val fatherSmile: String? = null,
+    /** And one for the mother, after her exercises. */
+    val smile: LightWord? = null,
 ) {
     val exercises: List<Exercise> get() = stages.flatMap { it.exercises }
 
@@ -512,7 +527,8 @@ data class BagItem(val id: String, val text: String)
 
 data class BagGroup(val id: String, val title: String, val items: List<BagItem>)
 
-data class HospitalBag(val groups: List<BagGroup>) {
+/** [smile]: a light word, for the mother only. */
+data class HospitalBag(val groups: List<BagGroup>, val smile: String? = null) {
     val allIds: List<String> get() = groups.flatMap { g -> g.items.map { it.id } }
 }
 
@@ -616,6 +632,9 @@ private fun JSONObject.optIntOrNull(key: String): Int? =
 
 private fun JSONObject.optStringOrNull(key: String): String? =
     if (has(key) && !isNull(key)) getString(key) else null
+
+/** The text under [key], and its wording for a girl under [key]Girl. */
+private fun JSONObject.lightWord(key: String): LightWord? = optStringOrNull(key)?.let { LightWord(it, optStringOrNull(key + "Girl")) }
 
 /** One stage of the pregnancy for the father, weeks [fromWeek]..[toWeek] (inclusive); [smile]: a light word under the advice. */
 data class FatherStage(val fromWeek: Int, val toWeek: Int, val wife: String, val support: String, val smile: String? = null)

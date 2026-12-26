@@ -169,7 +169,7 @@ fun ExercisesScreen(app: MahdApp, profile: Profile, onBack: () -> Unit) {
                 label = "exercises-part",
             ) { shownIndex ->
                 Column {
-                    ExercisesPart(content, afterBirth = shownIndex == 1, type, week, father, pictures, program.takeIf { shownIndex == 0 })
+                    ExercisesPart(content, afterBirth = shownIndex == 1, profile, type, week, father, pictures, program.takeIf { shownIndex == 0 })
                 }
             }
         }
@@ -181,6 +181,7 @@ fun ExercisesScreen(app: MahdApp, profile: Profile, onBack: () -> Unit) {
 private fun ExercisesPart(
     content: ExercisesContent,
     afterBirth: Boolean,
+    profile: Profile,
     type: BirthType?,
     week: Int?,
     father: Boolean,
@@ -219,6 +220,13 @@ private fun ExercisesPart(
         SectionTitle(stringResource(R.string.exercises_father_title), pencil = violet)
         Points(part.father, violet.text)
         part.fatherSmile?.let { Smile(it, violet.text) }
+    }
+    // The one after the birth is about the baby watching: only once there is a baby.
+    if (!father && afterBirth == profile.isChild) {
+        part.smile?.let {
+            BlankLine() // clear of the last exercise's frame
+            Smile(it.of(profile.sex), violet.text)
+        }
     }
 
     SectionTitle(stringResource(R.string.exercises_avoid_title), pencil = violet)

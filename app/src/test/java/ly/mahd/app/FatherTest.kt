@@ -58,12 +58,41 @@ class FatherTest {
     @Test
     fun theLightWordsUnderHisAdviceAreTheApprovedOnes() {
         // The owner approved 13 lines (2026-12-24) and turned down two: weeks 21-27 and the exercises after the birth have none.
-        val smiles = content.pregnancy.fatherStages.map { it.smile } + content.postpartum.stages.map { it.smileFather } +
+        val smiles = content.pregnancy.fatherStages.map { it.smile } + content.postpartum.stages.map { it.smileFather?.text } +
             listOf(content.exercises.pregnancy, content.exercises.postpartum).map { it.fatherSmile }
         val written = smiles.filterNotNull()
         assertEquals("a new line needs the owner's approval", 13, written.size)
         written.forEach { assertTrue("too long, or not written to him: $it", it.length in 20..120 && "كِ" !in it && "تِ" !in it) }
         assertEquals("the same joke twice", written.size, written.toSet().size)
+    }
+
+    @Test
+    fun theLightWordsForTheMotherAreTheApprovedOnes() {
+        // The owner approved 14 lines (2026-12-26) and turned down two: weeks 8 and 40 have none.
+        val weeks = content.pregnancy.weeks.filter { it.smile != null }
+        assertEquals("a new line needs the owner's approval", listOf(9, 14, 18, 26, 32, 36), weeks.map { it.week })
+        val after = (content.postpartum.stages.map { it.smile } + content.exercises.pregnancy.smile + content.exercises.postpartum.smile).filterNotNull()
+        val written = weeks.mapNotNull { it.smile } + after.map { it.text } + listOfNotNull(content.hospitalBag.smile)
+        assertEquals("a new line needs the owner's approval", 14, written.size)
+        (written + after.mapNotNull { it.girl }).forEach { assertTrue("too long: $it", it.length in 20..120) }
+        assertEquals("the same joke twice", written.size, written.toSet().size)
+    }
+
+    @Test
+    fun aGirlHasHerOwnWordingWhereTheWordsChange() {
+        val words = content.postpartum.stages.flatMap { listOfNotNull(it.smile, it.smileFather) } + listOfNotNull(content.exercises.postpartum.smile)
+        val girls = words.filter { it.girl != null }
+        assertEquals(7, girls.size)
+        girls.forEach {
+            assertEquals(it.girl, it.of(Sex.GIRL))
+            assertEquals(it.text, it.of(Sex.BOY))
+            assertEquals(it.text, it.of(null))
+            assertTrue("the same for both: ${it.text}", it.girl != it.text)
+        }
+        // A line that speaks of the baby as "he" must have her wording too.
+        val he = Regex("""(^|[\s«])(ينام|يبكي|بكى|يكبر|يشبه|طفلكِ|طفلك|أمه)(?=[\s.،:»]|$)""")
+        words.filter { it.girl == null }.forEach { assertTrue("no wording for a girl: ${it.text}", !he.containsMatchIn(it.text)) }
+        girls.forEach { assertTrue("still a boy: ${it.girl}", !he.containsMatchIn(it.girl!!)) }
     }
 
     @Test

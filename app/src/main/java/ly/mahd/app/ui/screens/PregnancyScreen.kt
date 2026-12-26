@@ -172,6 +172,7 @@ private fun WeekDetail(w: PregnancyWeek, fatherStage: FatherStage?) {
         } else {
             WeekSection(stringResource(R.string.section_mother), w.mother)
             WeekSection(stringResource(R.string.section_tip), w.tip)
+            w.smile?.let { Smile(it, rose.text) }
         }
     }
 }

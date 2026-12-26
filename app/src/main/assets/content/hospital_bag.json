@@ -1,5 +1,6 @@
 {
-  "note": "Hospital bag for a Muslim woman (general, no country-specific items: those wait for the owner's approval). Based on the NHS list 'Pack your bag for labour', with modest clothing and dhikr added; no bottles or formula (breastfeeding only). Item ids are stored when ticked: never reuse or rename an id. Texts speak to neither parent.",
+  "note": "Hospital bag for a Muslim woman (general, no country-specific items: those wait for the owner's approval). Based on the NHS list 'Pack your bag for labour', with modest clothing and dhikr added; no bottles or formula (breastfeeding only). Item ids are stored when ticked: never reuse or rename an id. Texts speak to neither parent, except the light word (smile), shown to the mother only.",
+  "smile": "تذكّري: أنتِ ذاهبة إلى المستشفى أيامًا قليلة، لا إلى بيت جديد.",
   "groups": [
     {
       "id": "papers",

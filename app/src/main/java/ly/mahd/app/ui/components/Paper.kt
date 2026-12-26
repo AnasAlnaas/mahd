@@ -551,7 +551,7 @@ fun PencilDot(color: Color) {
     }
 }
 
-/** A light word for the father under his advice, written by hand in [color] with a smile in the margin. */
+/** A light word under the advice (the owner approves each one), written by hand in [color] with a smile in the margin. */
 @Composable
 fun Smile(text: String, color: Color) {
     MarginEntry(mark = { PenSmile(color) }) { Written(text, style = NotebookType.hand, color = color) }
